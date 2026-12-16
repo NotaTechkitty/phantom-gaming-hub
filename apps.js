@@ -1,5 +1,9 @@
-// Cấu hình ảnh Hero Banner (thay bằng đường dẫn ảnh thật khi có, để trống "" sẽ hiện skeleton)
-const HERO_BANNER_IMAGE = "";
+// Cấu hình ảnh Hero Banner theo từng giao diện (Dark / Light Mode)
+// Để trống "" nếu muốn hiển thị skeleton tạm thời
+const HERO_BANNER_IMAGES = {
+  dark: "assets/hero-banner-dark.jpg",
+  light: "assets/hero-banner-light.jpg"
+};
 
 // Helper tạo placeholder SVG gradient gọn nhẹ cho từng thẻ game
 function createPlaceholderBanner(label, colorStart, colorEnd) {

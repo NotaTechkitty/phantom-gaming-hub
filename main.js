@@ -4,12 +4,16 @@ document.addEventListener("DOMContentLoaded", () => {
   renderAppsGrid();
 });
 
+function getCurrentTheme() {
+  return document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark";
+}
+
 function initThemeToggle() {
   const toggleBtn = document.getElementById("theme-toggle");
   if (!toggleBtn) return;
 
   toggleBtn.addEventListener("click", () => {
-    const isLight = document.documentElement.getAttribute("data-theme") === "light";
+    const isLight = getCurrentTheme() === "light";
     if (isLight) {
       document.documentElement.removeAttribute("data-theme");
       localStorage.setItem("theme", "dark");
@@ -17,22 +21,60 @@ function initThemeToggle() {
       document.documentElement.setAttribute("data-theme", "light");
       localStorage.setItem("theme", "light");
     }
+    updateHeroBanner();
   });
+}
+
+function getHeroBannerSrc(theme) {
+  if (typeof HERO_BANNER_IMAGES === "object" && HERO_BANNER_IMAGES !== null) {
+    return (HERO_BANNER_IMAGES[theme] || HERO_BANNER_IMAGES.dark || "").trim();
+  }
+  if (typeof HERO_BANNER_IMAGE === "string") {
+    return HERO_BANNER_IMAGE.trim();
+  }
+  return "";
+}
+
+function updateHeroBanner() {
+  const heroImg = document.getElementById("hero-banner-img");
+  if (!heroImg) return;
+
+  const src = getHeroBannerSrc(getCurrentTheme());
+  if (!src) {
+    heroImg.classList.remove("is-loaded");
+    heroImg.removeAttribute("src");
+    return;
+  }
+
+  if (heroImg.getAttribute("src") !== src) {
+    heroImg.src = src;
+  } else if (heroImg.complete && heroImg.naturalWidth > 0) {
+    heroImg.classList.add("is-loaded");
+  }
 }
 
 function initHeroBanner() {
   const heroImg = document.getElementById("hero-banner-img");
   if (!heroImg) return;
 
-  if (typeof HERO_BANNER_IMAGE === "string" && HERO_BANNER_IMAGE.trim() !== "") {
-    heroImg.src = HERO_BANNER_IMAGE.trim();
-    heroImg.addEventListener("load", () => {
-      heroImg.classList.add("is-loaded");
-    });
-    heroImg.addEventListener("error", () => {
-      heroImg.classList.remove("is-loaded");
+  heroImg.addEventListener("load", () => {
+    heroImg.classList.add("is-loaded");
+  });
+  heroImg.addEventListener("error", () => {
+    heroImg.classList.remove("is-loaded");
+  });
+
+  // Preload ảnh theme còn lại để chuyển đổi Dark/Light mượt tức thì
+  if (typeof HERO_BANNER_IMAGES === "object" && HERO_BANNER_IMAGES !== null) {
+    Object.values(HERO_BANNER_IMAGES).forEach((url) => {
+      if (typeof url === "string" && url.trim() !== "") {
+        const preload = new Image();
+        preload.src = url.trim();
+      }
     });
   }
+
+  updateHeroBanner();
 }
 
 function renderAppsGrid() {
