@@ -25,6 +25,13 @@ function createPlaceholderBanner(label, colorStart, colorEnd) {
 // Danh sách ứng dụng hiển thị trên Gaming Hub
 const APPS = [
   {
+    id: "bot-racing",
+    title: "BOT RACING ARENA",
+    description: "Đua 2–200 bot ngẫu nhiên thời gian thực với Boost ⚡, Vấp ngã 💫 và kịch tính lật kèo sát vạch đích.",
+    banner: "assets/bot-racing-banner.jpg",
+    url: "games/bot-racing/index.html"
+  },
+  {
     id: "duck-race-arena",
     title: "DUCK RACE ARENA",
     description: "Mô phỏng cuộc đua 80 chú vịt hỗn loạn với cấu hình ngẫu nhiên tùy chỉnh. Chơi ngay lập tức.",

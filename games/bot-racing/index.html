@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BOT RACING ARENA — Phantom Arcade</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="game-header">
+      <div class="header-left">
+        <a href="../../index.html" class="back-btn" aria-label="Quay lại Gaming Hub" title="Quay lại Gaming Hub">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 12H5M12 19l-7-7 7-7" />
+          </svg>
+          <span class="back-label">Hub</span>
+        </a>
+        <div class="game-title-wrap">
+          <h1 class="game-title">BOT RACING</h1>
+          <span class="engine-tag">RUNTIME RANDOM ENGINE</span>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button id="btn-toggle-setup" class="btn btn-ghost" type="button" aria-label="Mở bảng thiết lập" title="Thiết lập">
+          <span class="btn-icon">⚙</span><span class="btn-text">Thiết lập</span>
+        </button>
+        <button id="btn-header-start" class="btn btn-primary" type="button" aria-label="Bắt đầu đua" title="Bắt đầu đua">
+          <span class="btn-icon">▶</span><span class="btn-text">Bắt đầu</span>
+        </button>
+        <button id="btn-header-reset" class="btn btn-secondary" type="button" aria-label="Chơi lại" title="Chơi lại">
+          <span class="btn-icon">↻</span><span class="btn-text">Chơi lại</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="game-stage">
+      <!-- Race Canvas -->
+      <div id="canvas-container" class="canvas-container">
+        <canvas id="race-canvas"></canvas>
+
+        <!-- HUD: Top Progress & Timer -->
+        <div id="hud-top" class="hud-top">
+          <div class="hud-pill hud-timer">
+            <span class="hud-label">TIME</span>
+            <span id="hud-time" class="hud-value">00.00s</span>
+            <span id="hud-target" class="hud-sub">/ 20s</span>
+          </div>
+
+          <div class="hud-progress-wrap">
+            <div class="hud-progress-meta">
+              <span id="hud-leader-name">TOP 1: —</span>
+              <span id="hud-leader-pct">0%</span>
+            </div>
+            <div class="hud-progress-track">
+              <div id="hud-progress-fill" class="hud-progress-fill"></div>
+            </div>
+          </div>
+
+          <div class="hud-pill hud-stats">
+            <span class="hud-label">ACTIVE</span>
+            <span id="hud-active" class="hud-value">80/80</span>
+            <span id="hud-dnf" class="hud-dnf">🪨 0</span>
+          </div>
+        </div>
+
+        <!-- HUD: Live Top 5 (collapsible on small screens) -->
+        <aside id="hud-leaderboard" class="hud-leaderboard" aria-label="Bảng xếp hạng Top 5 trực tiếp">
+          <div class="lb-header">
+            <span>LIVE TOP 5</span>
+            <div class="lb-header-right">
+              <span id="lb-win-rule" class="lb-rule">WIN: TOP 3</span>
+              <button id="btn-toggle-lb" class="lb-toggle-btn" type="button" aria-label="Thu gọn bảng xếp hạng" title="Thu gọn / Mở rộng">▾</button>
+            </div>
+          </div>
+          <ol id="lb-list" class="lb-list"></ol>
+        </aside>
+
+        <!-- HUD: Event Ticker -->
+        <div id="event-ticker" class="event-ticker" aria-live="polite"></div>
+
+        <!-- Setup Panel Overlay -->
+        <section id="setup-panel" class="setup-panel" aria-label="Thiết lập cuộc đua">
+          <div class="setup-card">
+            <div class="setup-header">
+              <div>
+                <h2>Thiết lập Đường đua</h2>
+                <p>Mọi tốc độ và sự kiện được random trực tiếp theo thời gian thực.</p>
+              </div>
+              <button id="btn-close-setup" class="icon-btn" type="button" aria-label="Đóng bảng thiết lập" title="Thu gọn">✕</button>
+            </div>
+
+            <div class="setup-body">
+              <!-- Row 1: Bot Count & Race Duration -->
+              <div class="form-row two-col">
+                <div class="form-group">
+                  <label for="input-bot-count">Số lượng Bot (2 – 200)</label>
+                  <input id="input-bot-count" type="number" inputmode="numeric" min="2" max="200" value="80" />
+                </div>
+
+                <div class="form-group">
+                  <label for="input-duration">Thời gian mục tiêu T (tối thiểu 10s)</label>
+                  <input id="input-duration" type="number" inputmode="numeric" min="10" max="180" value="20" />
+                </div>
+              </div>
+
+              <!-- Row 2: Bot ID / Name Mode -->
+              <div class="form-group">
+                <label>Cách tạo ID / Tên Bot</label>
+                <div class="mode-tabs" role="tablist">
+                  <button type="button" class="mode-tab is-active" data-mode="auto">1. Tự động</button>
+                  <button type="button" class="mode-tab" data-mode="manual">2. Thủ công</button>
+                  <button type="button" class="mode-tab" data-mode="import">3. JSON / CSV</button>
+                </div>
+
+                <!-- Mode 1: Auto -->
+                <div class="mode-pane is-active" data-pane="auto">
+                  <div class="inline-field">
+                    <label for="input-prefix">Tiền tố:</label>
+                    <input id="input-prefix" type="text" maxlength="10" value="#" placeholder="VD: #, Bot-..." />
+                    <span class="hint-text">VD: <code id="prefix-preview">#01, #02 ... #80</code></span>
+                  </div>
+                </div>
+
+                <!-- Mode 2: Manual -->
+                <div class="mode-pane" data-pane="manual">
+                  <textarea
+                    id="input-manual-list"
+                    rows="4"
+                    placeholder="Dán danh sách tên hoặc ID (mỗi dòng 1 bot)&#10;VD:&#10;Phantom 01&#10;Neon Cat&#10;Turbo Duck"
+                  ></textarea>
+                  <div class="pane-footer">
+                    <span id="manual-count-hint" class="hint-text">0 dòng hợp lệ (tự động cập nhật tổng số bot)</span>
+                  </div>
+                </div>
+
+                <!-- Mode 3: Import -->
+                <div class="mode-pane" data-pane="import">
+                  <div class="file-drop-box">
+                    <input id="input-file-import" type="file" accept=".json,.csv,.txt" />
+                    <label for="input-file-import" class="file-btn">📂 Chọn file .JSON hoặc .CSV</label>
+                    <span id="import-status" class="hint-text">Chưa nạp file nào (hỗ trợ mảng JSON hoặc cột CSV).</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Row 3: Winner Count K -->
+              <div class="form-group">
+                <label for="input-top-k">Luật thắng (Số người thắng Top K)</label>
+                <div class="win-rule-controls">
+                  <button type="button" class="preset-btn" data-k="1">Top 1</button>
+                  <button type="button" class="preset-btn is-active" data-k="3">Top 3</button>
+                  <button type="button" class="preset-btn" data-k="5">Top 5</button>
+                  <div class="custom-k-wrap">
+                    <span>Tùy nhập K:</span>
+                    <input id="input-top-k" type="number" inputmode="numeric" min="1" max="200" value="3" />
+                  </div>
+                </div>
+              </div>
+
+              <!-- Legend -->
+              <div class="event-legend">
+                <span><strong>⚡ Boost:</strong> +60–80% tốc độ</span>
+                <span><strong>💫 Stun:</strong> Choáng 1.0s</span>
+                <span><strong>🪨 DNF:</strong> Ném đá mất lượt</span>
+              </div>
+            </div>
+
+            <div class="setup-footer">
+              <button id="btn-setup-reset" class="btn btn-secondary" type="button">↻ Mặc định</button>
+              <button id="btn-setup-start" class="btn btn-primary btn-lg" type="button">🚀 BẮT ĐẦU ĐUA</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Result Modal -->
+        <section id="result-modal" class="result-modal is-hidden" aria-label="Kết quả cuộc đua">
+          <div class="result-card">
+            <div class="result-badge">🏁 RACE FINISHED</div>
+            <h2 id="result-title">BẢNG VINH DANH TOP 3</h2>
+            <p id="result-summary" class="result-summary"></p>
+
+            <ol id="result-list" class="result-list"></ol>
+
+            <div class="result-actions">
+              <button id="btn-result-setup" class="btn btn-secondary" type="button">⚙ Thiết lập lại</button>
+              <button id="btn-result-replay" class="btn btn-primary btn-lg" type="button">🔥 Đua lượt mới</button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script src="renderer.js"></script>
+  <script src="engine.js"></script>
+</body>
+</html>
