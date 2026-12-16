@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PHANTOM ARCADE — The Ultimate Gaming Hub</title>
+    <link rel="stylesheet" href="style.css" />
+    <script>
+      // Apply saved theme immediately to prevent flash
+      ;(function () {
+        const savedTheme = localStorage.getItem('theme') || 'dark'
+        if (savedTheme === 'light') {
+          document.documentElement.setAttribute('data-theme', 'light')
+        }
+      })()
+    </script>
+  </head>
+  <body>
+    <div class="page-wrapper">
+      <!-- Header -->
+      <header class="site-header">
+        <div class="container header-inner">
+          <a href="#" class="brand" aria-label="PHANTOM ARCADE Home">
+            <span class="brand-logo" aria-hidden="true">
+              <svg
+                viewBox="0 0 36 36"
+                fill="none"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <rect
+                  x="2"
+                  y="2"
+                  width="32"
+                  height="32"
+                  rx="9"
+                  fill="url(#logo-grad)"
+                  fill-opacity="0.16"
+                  stroke="url(#logo-grad)"
+                  stroke-width="2"
+                />
+                <path
+                  d="M11 19.5C11 16.5 13 14.5 15.5 14.5H20.5C23 14.5 25 16.5 25 19.5C25 21.5 23.8 23 22 23C20.8 23 20 22 19.2 21.2H16.8C16 22 15.2 23 14 23C12.2 23 11 21.5 11 19.5Z"
+                  stroke="url(#logo-grad)"
+                  stroke-width="1.8"
+                  stroke-linejoin="round"
+                />
+                <circle cx="20.5" cy="18" r="1" fill="currentColor" />
+                <circle cx="22.3" cy="19.5" r="1" fill="currentColor" />
+                <path
+                  d="M14.5 17.5V20.5M13 19H16"
+                  stroke="currentColor"
+                  stroke-width="1.6"
+                  stroke-linecap="round"
+                />
+                <defs>
+                  <linearGradient
+                    id="logo-grad"
+                    x1="2"
+                    y1="2"
+                    x2="34"
+                    y2="34"
+                    gradientUnits="userSpaceOnUse"
+                  >
+                    <stop stop-color="#00F0FF" />
+                    <stop offset="1" stop-color="#A855F7" />
+                  </linearGradient>
+                </defs>
+              </svg>
+            </span>
+            <span class="brand-name">PHANTOM ARCADE</span>
+          </a>
+
+          <button
+            id="theme-toggle"
+            class="theme-toggle"
+            type="button"
+            aria-label="Chuyển đổi giao diện Sáng / Tối"
+            title="Chuyển đổi giao diện Sáng / Tối"
+          >
+            <!-- Sun Icon (shown in Dark Mode to switch to Light) -->
+            <svg
+              class="icon-sun"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <circle cx="12" cy="12" r="4" />
+              <path
+                d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"
+              />
+            </svg>
+            <!-- Moon Icon (shown in Light Mode to switch to Dark) -->
+            <svg
+              class="icon-moon"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <main class="container">
+        <!-- Hero Banner -->
+        <section class="hero-banner" aria-label="Giới thiệu Gaming Hub">
+          <div class="hero-content">
+            <span class="hero-badge">PHANTOM ARCADE ENGINE</span>
+            <h1 class="hero-title">THE ULTIMATE GAMING HUB</h1>
+            <p class="hero-desc">Gaming and Chilling.</p>
+            <div class="hero-actions">
+              <a href="#featured-apps" class="btn btn-primary">KHÁM PHÁ</a>
+            </div>
+          </div>
+
+          <div class="hero-media">
+            <!-- Thay src bên dưới bằng đường dẫn ảnh banner thực tế khi sẵn sàng -->
+            <img
+              id="hero-banner-img"
+              class="hero-img"
+              src=""
+              alt="Phantom Arcade Gaming Banner"
+            />
+            <div class="hero-skeleton" aria-hidden="true">
+              <div class="skeleton-glow"></div>
+              <span class="skeleton-label">HERO BANNER IMAGE</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- App Cards Grid -->
+        <section id="featured-apps" class="apps-section">
+          <div class="section-header">
+            <span class="section-kicker">READY TO RUN</span>
+            <h2 class="section-title">FEATURED MINI-GAMES &amp; APPS</h2>
+            <p class="section-subtitle">
+              Chọn một trò chơi hoặc ứng dụng mô phỏng để bắt đầu ngay
+            </p>
+          </div>
+
+          <div id="apps-grid" class="apps-grid">
+            <!-- Cards rendered dynamically by main.js from apps.js -->
+          </div>
+        </section>
+      </main>
+
+      <!-- Footer -->
+      <footer class="site-footer">
+        <div class="container footer-inner">
+          <span
+            >PHANTOM ARCADE HUB &bull; POWERED BY PHANTOMVII &bull; &copy;
+            2026</span
+          >
+        </div>
+      </footer>
+    </div>
+
+    <script src="apps.js"></script>
+    <script src="main.js"></script>
+  </body>
+</html>
