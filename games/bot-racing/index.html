@@ -45,7 +45,7 @@
         <!-- HUD: Top Progress & Timer -->
         <div id="hud-top" class="hud-top">
           <div class="hud-pill hud-timer">
-            <span class="hud-label">TIME</span>
+            <span id="hud-round" class="hud-round">R1</span>
             <span id="hud-time" class="hud-value">00.00s</span>
             <span id="hud-target" class="hud-sub">/ 20s</span>
           </div>
@@ -53,6 +53,7 @@
           <div class="hud-progress-wrap">
             <div class="hud-progress-meta">
               <span id="hud-leader-name">TOP 1: —</span>
+              <span id="hud-map-badge" class="hud-map-badge">MAP VỪA</span>
               <span id="hud-leader-pct">0%</span>
             </div>
             <div class="hud-progress-track">
@@ -161,6 +162,25 @@
                 </div>
               </div>
 
+              <!-- Row 4: Auto Map Size Info & Multi-round Bot Exclusion -->
+              <div class="form-group">
+                <div class="label-row">
+                  <label for="input-exclude-ids">Loại trừ Bot theo ID / Tên (tùy chọn — đua nhiều vòng)</label>
+                  <button id="btn-clear-excludes" class="link-btn" type="button">Xóa danh sách loại</button>
+                </div>
+                <input
+                  id="input-exclude-ids"
+                  type="text"
+                  placeholder="Nhập ID/Tên cần loại cách nhau bằng dấu phẩy (VD: #01, #07, #14)"
+                />
+                <div id="exclude-chips" class="exclude-chips"></div>
+                <div class="map-status-bar">
+                  <span id="setup-round-info" class="map-pill">🏁 Vòng 1</span>
+                  <span id="setup-map-info" class="map-pill map-pill-accent">🗺 Map Vừa (31–100 bot)</span>
+                  <span id="setup-active-preview" class="hint-text">80 bot tham gia</span>
+                </div>
+              </div>
+
               <!-- Legend -->
               <div class="event-legend">
                 <span><strong>⚡ Boost:</strong> +60–80% tốc độ</span>
@@ -179,15 +199,25 @@
         <!-- Result Modal -->
         <section id="result-modal" class="result-modal is-hidden" aria-label="Kết quả cuộc đua">
           <div class="result-card">
-            <div class="result-badge">🏁 RACE FINISHED</div>
+            <div id="result-badge" class="result-badge">🏁 VÒNG 1 HOÀN TẤT</div>
             <h2 id="result-title">BẢNG VINH DANH TOP 3</h2>
             <p id="result-summary" class="result-summary"></p>
 
             <ol id="result-list" class="result-list"></ol>
 
+            <!-- Optional exclusion selector for next round -->
+            <div class="next-round-box">
+              <label class="exclude-toggle-row">
+                <input id="chk-exclude-winners" type="checkbox" />
+                <span>Loại các bot đã chọn khỏi vòng tiếp theo (tùy chọn)</span>
+              </label>
+              <div id="result-exclude-picks" class="result-exclude-picks"></div>
+              <p id="result-next-hint" class="hint-text"></p>
+            </div>
+
             <div class="result-actions">
-              <button id="btn-result-setup" class="btn btn-secondary" type="button">⚙ Thiết lập lại</button>
-              <button id="btn-result-replay" class="btn btn-primary btn-lg" type="button">🔥 Đua lượt mới</button>
+              <button id="btn-result-setup" class="btn btn-secondary" type="button">⚙ Thiết lập / Chỉnh ID</button>
+              <button id="btn-result-replay" class="btn btn-primary btn-lg" type="button">🔥 Đua vòng tiếp theo</button>
             </div>
           </div>
         </section>

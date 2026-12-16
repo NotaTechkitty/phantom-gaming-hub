@@ -145,11 +145,28 @@ const BotRenderer = (function () {
     return { canvas, width: cw, height: ch, halfW: cw / 2, halfH: ch / 2 };
   }
 
+  // Map Tier Presets (Small / Medium / Large)
+  let currentMapProfile = {
+    size: "medium",
+    label: "MAP VỪA",
+    laneCount: 6,
+    botRadiusDesktop: 13,
+    botRadiusMobile: 11,
+    bottomMarginDesktop: 34,
+    bottomMarginMobile: 22,
+    trackColor: "#131C32"
+  };
+
+  function setMapProfile(profile) {
+    if (!profile) return;
+    currentMapProfile = profile;
+  }
+
   function computeBotRadius(botCount) {
     const isCompact = viewWidth < 600 || viewHeight < 420;
-    let r = botCount <= 20 ? 15 : botCount <= 60 ? 13 : botCount <= 120 ? 11.5 : 10;
-    if (isCompact) r = Math.max(8.5, r - 1.5);
-    return r;
+    const base = isCompact ? currentMapProfile.botRadiusMobile : currentMapProfile.botRadiusDesktop;
+    if (botCount > 150) return Math.max(8, base - 0.8);
+    return base;
   }
 
   function buildBotCaches(bots) {
@@ -204,23 +221,46 @@ const BotRenderer = (function () {
     return viewWidth;
   }
 
-  function getTrackBounds() {
+  function getTrackBounds(botCount) {
     const maxTop = Math.floor(viewHeight * 0.34);
-    const top = Math.min(hudTopInset, maxTop);
-    const bottomMargin = viewHeight < 450 ? 22 : 34;
-    const bottom = viewHeight - bottomMargin;
-    return { top, bottom, height: Math.max(100, bottom - top) };
+    const availTop = Math.min(hudTopInset, maxTop);
+    const isCompact = viewHeight < 450 || viewWidth < 600;
+    const minBottomMargin = isCompact ? 14 : 22;
+    const maxAvailHeight = Math.max(110, viewHeight - availTop - minBottomMargin);
+
+    const count = Math.max(2, botCount || 2);
+    let desiredHeight;
+    if (count <= 10) {
+      // Ít bot (2–10): độ rộng đường đua gọn gàng, căn giữa để các bot bám sát so kè
+      desiredHeight = 96 + count * 36;
+    } else if (count <= 30) {
+      // Map Nhỏ (11–30 bot): mở rộng dần 58% -> 78% chiều cao khả dụng
+      const t = (count - 10) / 20;
+      desiredHeight = Math.max(360, maxAvailHeight * (0.58 + t * 0.2));
+    } else if (count <= 100) {
+      // Map Vừa (31–100 bot): 78% -> 94% chiều cao khả dụng
+      const t = (count - 30) / 70;
+      desiredHeight = maxAvailHeight * (0.78 + t * 0.16);
+    } else {
+      // Map Lớn (101–200 bot): tận dụng 100% chiều cao khả dụng
+      desiredHeight = maxAvailHeight;
+    }
+
+    const trackHeight = Math.round(Math.max(120, Math.min(maxAvailHeight, desiredHeight)));
+    const top = Math.round(availTop + (maxAvailHeight - trackHeight) / 2);
+    const bottom = top + trackHeight;
+    return { top, bottom, height: trackHeight };
   }
 
-  function drawTrack(ctx, cameraX, trackLength, startOffsetX) {
+  function drawTrack(ctx, cameraX, trackLength, startOffsetX, botCount) {
     // Nền sân vận động tối (solid + dải nền đường đua, không tạo shadowBlur nặng mỗi frame)
     ctx.fillStyle = "#080C16";
     ctx.fillRect(0, 0, viewWidth, viewHeight);
 
-    const bounds = getTrackBounds();
+    const bounds = getTrackBounds(botCount);
 
-    // Mặt đường đua
-    ctx.fillStyle = "#131C32";
+    // Mặt đường đua theo cỡ Map
+    ctx.fillStyle = currentMapProfile.trackColor || "#131C32";
     ctx.fillRect(0, bounds.top, viewWidth, bounds.height);
 
     // Viền neon trên (Cyan) & dưới (Purple) dùng 2 lớp stroke thay vì shadowBlur
@@ -252,8 +292,13 @@ const BotRenderer = (function () {
     ctx.lineTo(viewWidth, bounds.bottom);
     ctx.stroke();
 
-    // Các làn chạy ngang mờ
-    const laneCount = viewHeight < 420 ? 5 : 8;
+    // Các làn chạy ngang: khi <= 12 bot chia đúng mỗi bot 1 làn; đông hơn thì theo cỡ Map
+    const count = Math.max(2, botCount || 2);
+    const laneCount = count <= 12
+      ? count
+      : (viewHeight < 420
+        ? Math.max(4, Math.round(currentMapProfile.laneCount * 0.6))
+        : currentMapProfile.laneCount);
     ctx.strokeStyle = "rgba(148, 163, 184, 0.08)";
     ctx.lineWidth = 1;
     ctx.setLineDash([16, 18]);
@@ -417,11 +462,13 @@ const BotRenderer = (function () {
   }
 
   function renderFrame(ctx, state) {
-    const bounds = drawTrack(ctx, state.cameraX, state.trackLength, state.startOffsetX);
     const bots = state.bots;
-    if (!bots || bots.length === 0) return;
+    const botCount = bots ? bots.length : 0;
+    const bounds = drawTrack(ctx, state.cameraX, state.trackLength, state.startOffsetX, botCount);
+    if (!bots || botCount === 0) return;
 
-    const radius = cachedRadius || computeBotRadius(bots.length);
+    const radius = cachedRadius || computeBotRadius(botCount);
+    const useExactLaneCenter = botCount <= 12;
     const padY = radius + 6;
     const usableHeight = Math.max(36, bounds.height - padY * 2);
     const minVisibleX = -radius * 3;
@@ -429,28 +476,33 @@ const BotRenderer = (function () {
 
     // 2 pass cố định (0 cấp phát mảng, 0 sort mỗi frame vì bots đã xếp sẵn theo laneRatio)
     // Pass 1: Bot DNF nằm dưới
-    for (let i = 0; i < bots.length; i++) {
+    for (let i = 0; i < botCount; i++) {
       const bot = bots[i];
       if (bot.status !== "dnf") continue;
       const screenX = state.startOffsetX + bot.x - state.cameraX;
       if (screenX < minVisibleX || screenX > maxVisibleX) continue;
-      const screenY = bounds.top + padY + bot.laneRatio * usableHeight;
+      const screenY = useExactLaneCenter
+        ? bounds.top + bot.laneRatio * bounds.height
+        : bounds.top + padY + bot.laneRatio * usableHeight;
       drawBot(ctx, bot, screenX, screenY, state.elapsedTime, radius);
     }
 
     // Pass 2: Bot đang chạy / đã cán đích nằm trên
-    for (let i = 0; i < bots.length; i++) {
+    for (let i = 0; i < botCount; i++) {
       const bot = bots[i];
       if (bot.status === "dnf") continue;
       const screenX = state.startOffsetX + bot.x - state.cameraX;
       if (screenX < minVisibleX || screenX > maxVisibleX) continue;
-      const screenY = bounds.top + padY + bot.laneRatio * usableHeight;
+      const screenY = useExactLaneCenter
+        ? bounds.top + bot.laneRatio * bounds.height
+        : bounds.top + padY + bot.laneRatio * usableHeight;
       drawBot(ctx, bot, screenX, screenY, state.elapsedTime, radius);
     }
   }
 
   return {
     SPRITE_CONFIG,
+    setMapProfile,
     syncViewport,
     getViewWidth,
     buildBotCaches,
