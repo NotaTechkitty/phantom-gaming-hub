@@ -8,12 +8,6 @@
  */
 
 (function () {
-  const BOT_PALETTE = [
-    "#00F0FF", "#A855F7", "#F43F5E", "#FACC15", "#22C55E",
-    "#38BDF8", "#FB923C", "#EC4899", "#34D399", "#818CF8",
-    "#2DD4BF", "#F97316", "#E879F9", "#60A5FA", "#A3E635"
-  ];
-
   // Quy định ngưỡng số lượng bot cho từng loại Map
   const MAP_TIERS = {
     small: {
@@ -316,27 +310,33 @@
       [laneIndices[i], laneIndices[j]] = [laneIndices[j], laneIndices[i]];
     }
 
+    const palette = BotRenderer.getPalette();
     const bots = names.map((name, idx) => {
       // Đặt mỗi bot vào đúng tâm làn để không bị ép sát 2 mép khi ít bot
       const laneRatio = (laneIndices[idx] + 0.5) / total;
+      const variantIndex = idx % palette.length;
       return {
         id: idx + 1,
         name,
         shortLabel: makeShortLabel(name),
-        color: BOT_PALETTE[idx % BOT_PALETTE.length],
+        variantIndex,
+        color: palette[variantIndex],
         laneRatio,
         x: 0,
         vx: 0,
         targetSpeed: baseSpeed * randRange(0.82, 1.18),
         nextDecisionTimer: randRange(0.5, 1.2),
         boostTimer: 0,
+        boostStartTime: null,
         boostMultiplier: 1,
         stunTimer: 0,
+        stunStartTime: null,
+        dnfStartTime: null,
         eventCooldown: randRange(1.2, 2.5),
         status: "running",
         finishTime: null,
         rank: idx + 1,
-        animOffset: Math.random() * Math.PI * 2
+        animOffset: Math.random() * 4
       };
     });
 
@@ -670,6 +670,7 @@
         const roll = Math.random();
         if (roll < boostRate * simDt) {
           bot.boostTimer = randRange(1.2, 1.5);
+          bot.boostStartTime = state.elapsedTime;
           bot.boostMultiplier = randRange(1.6, 1.8);
           bot.eventCooldown = randRange(2.2, 3.6);
           if (bot.rank <= 10 || Math.random() < 0.25) {
@@ -677,6 +678,7 @@
           }
         } else if (roll < (boostRate + stunRate) * simDt) {
           bot.stunTimer = 1.0;
+          bot.stunStartTime = state.elapsedTime;
           bot.vx = 0;
           bot.boostTimer = 0;
           bot.boostMultiplier = 1;
@@ -691,6 +693,7 @@
           roll < (boostRate + stunRate + dnfRate) * simDt
         ) {
           bot.status = "dnf";
+          bot.dnfStartTime = state.elapsedTime;
           bot.vx = 0;
           bot.boostTimer = 0;
           bot.stunTimer = 0;
@@ -1031,6 +1034,14 @@
   // Init
   initLeaderboardPool();
   BotRenderer.syncViewport(canvas, ctx, hudTopEl);
+  BotRenderer.initSpriteAssets(() => {
+    if (state.bots.length > 0) {
+      BotRenderer.buildBotCaches(state.bots);
+      if (state.phase === "idle" || state.phase === "finished") {
+        renderStaticFrame();
+      }
+    }
+  });
   syncExcludeUI(true);
   updatePrefixPreview();
   prepareRace();

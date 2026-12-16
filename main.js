@@ -97,6 +97,7 @@ function renderAppsGrid() {
     img.src = app.banner;
     img.alt = app.title;
     img.loading = "lazy";
+    img.decoding = "async";
     media.appendChild(img);
 
     const body = document.createElement("div");

@@ -1,8 +1,8 @@
 // Cấu hình ảnh Hero Banner theo từng giao diện (Dark / Light Mode)
 // Để trống "" nếu muốn hiển thị skeleton tạm thời
 const HERO_BANNER_IMAGES = {
-  dark: "assets/hero-banner-dark.jpg",
-  light: "assets/hero-banner-light.jpg"
+  dark: "assets/hero-banner-dark.webp",
+  light: "assets/hero-banner-light.webp"
 };
 
 // Helper tạo placeholder SVG gradient gọn nhẹ cho từng thẻ game
@@ -28,7 +28,7 @@ const APPS = [
     id: "bot-racing",
     title: "BOT RACING ARENA",
     description: "Đua 2–200 bot ngẫu nhiên thời gian thực với Boost ⚡, Vấp ngã 💫 và kịch tính lật kèo sát vạch đích.",
-    banner: "assets/bot-racing-banner.jpg",
+    banner: "assets/bot-racing-banner.webp",
     url: "games/bot-racing/index.html"
   },
   {

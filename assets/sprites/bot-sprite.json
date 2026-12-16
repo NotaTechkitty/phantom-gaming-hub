@@ -1,0 +1,36 @@
+{
+  "botSprite": {
+    "rawFile": "assets/sprites/bot-raw.png",
+    "file": "assets/sprites/bot-master-spritesheet.webp",
+    "preprocess": {
+      "enabled": true,
+      "removeBackground": "edge-flood-fill",
+      "whiteThreshold": 240,
+      "preserveInnerWhite": true,
+      "cropByBoundingBox": true,
+      "gridCols": 4,
+      "gridRows": 4,
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "align": "bottom-center",
+      "padding": 6,
+      "webpQuality": 85
+    },
+    "animations": {
+      "run": { "row": 0, "frames": [0, 1, 2, 3], "fps": 8, "loop": true },
+      "boost": { "row": 1, "frames": [0, 1, 2], "fps": 10, "loop": true },
+      "stun": { "row": 2, "frames": [0, 1, 2, 3], "fps": 6, "loop": true },
+      "broken": { "row": 3, "frames": [0, 1, 2, 3], "fps": 5, "loop": false, "holdLastFrame": true }
+    },
+    "render": {
+      "renderSize": 52,
+      "facing": "right",
+      "idBadgePosition": "top",
+      "cacheColorVariants": {
+        "enabled": true,
+        "method": "offscreen-canvas-init",
+        "paletteCount": 8
+      }
+    }
+  }
+}
