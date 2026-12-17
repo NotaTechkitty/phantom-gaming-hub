@@ -1,14 +1,19 @@
 /**
- * Bot Racing Renderer — Master Sprite Sheet + Offscreen Canvas Optimization
- * - Nạp cấu hình `assets/sprites/bot-sprite.json` & atlas `assets/sprites/bot-master-spritesheet.webp`.
- * - Tiền tạo 8 biến thể màu giáp bot (giữ nguyên visor xanh, sọc trắng, bánh xe & sao choáng)
- *   bằng Offscreen Canvas 1 lần duy nhất khi init (`method: "offscreen-canvas-init"`).
- * - Pre-cache ID Badge (top), bóng đổ gầm, vệt tốc độ Boost và vạch đích caro vào Offscreen Canvas
- *   để vòng lặp 60 FPS chỉ gọi `drawImage()` với tọa độ làm tròn pixel siêu mượt (0 fillText / 0 shadowBlur).
+ * Bot Racing Renderer — Dark Neon Cyber Arcade + Master Sprite Sheet + OffscreenCanvas Optimization
+ * - Nạp cấu hình `assets/sprites/bot-sprite.json`, atlas `assets/sprites/bot-master-spritesheet.webp`
+ *   và ảnh khán đài parallax `assets/background/stadium-top.webp`.
+ * - Pre-render tile mặt đường 512px (nhựa tối #0F172A, circuit lines cyan/tím, vạch chia làn,
+ *   mũi tên tốc độ >>>, viền curb sọc chéo cyan/hồng) vào OffscreenCanvas — chỉ vẽ lại khi init,
+ *   đổi size map (Nhỏ/Vừa/Lớn) hoặc resize cửa sổ.
+ * - Vòng lặp 60 FPS tuyệt đối 0 `ctx.shadowBlur`, 0 `fillText`, chỉ dùng `ctx.drawImage()` siêu mượt.
  */
 
 const BotRenderer = (function () {
   const ASSET_ROOT = "../../";
+  const STADIUM_IMAGE_PATH = "assets/background/stadium-top.webp";
+  const TRACK_TILE_WIDTH = 512;
+  const CURB_HEIGHT = 13;
+  const STADIUM_PARALLAX = 0.25;
 
   // Cấu hình mặc định khớp hoàn toàn với assets/sprites/bot-sprite.json (dùng ngay cả khi mở file://)
   const DEFAULT_BOT_SPRITE_CONFIG = {
@@ -67,17 +72,32 @@ const BotRenderer = (function () {
     onReadyCallbacks: []
   };
 
+  // Trạng thái Ảnh nền khán đài (Top Parallax)
+  const BG_STATE = {
+    stadiumImage: null,
+    stadiumReady: false,
+    loading: false
+  };
+
   // Offscreen Caches
   const botFallbackCache = new Map(); // Dự phòng trong vài ms chờ ảnh WebP tải xong
   const botBadgeCache = new Map();    // bot.id -> { canvas, width, height, halfW }
   const iconCache = {};               // "⚡" | "💫" | "🪨" -> HTMLCanvasElement
-  let finishLineCache = null;
+  const markerBadgeCache = {};        // "START" | "20%" | ... | "FINISH" -> { canvas, width, height, halfW }
+  let stadiumTileCache = null;        // { canvas, width, height }
+  let trackTileCache = null;          // { canvas, width, height }
+  let startLineCache = null;          // { canvas, width, height, anchorX }
+  let finishLineCache = null;         // { canvas, width, height }
   let shadowCache = null;
   let boostTrailCache = null;
   let wheelSpinCache = null;          // { variants: HTMLCanvasElement[], stepW, stepH, steps }
   let wheelDustCache = null;          // { canvas, frameW, frameH, frames }
 
-  let cachedFinishHeight = 0;
+  let cachedStadiumKey = "";
+  let cachedTrackKey = "";
+  let cachedStartKey = "";
+  let cachedFinishKey = "";
+  let cachedMarkerDpr = 0;
   let cachedShadowKey = "";
   let cachedBoostKey = "";
   let cachedWheelKey = "";
@@ -309,14 +329,37 @@ const BotRenderer = (function () {
     img.src = filePath;
   }
 
+  function loadStadiumAsset() {
+    if (BG_STATE.stadiumImage || BG_STATE.loading) return;
+    BG_STATE.loading = true;
+
+    const baseUrl = resolveAssetUrl(STADIUM_IMAGE_PATH);
+    const filePath = baseUrl.includes("?") ? baseUrl : `${baseUrl}?v=1`;
+    const img = new Image();
+    img.decoding = "async";
+    img.onload = () => {
+      BG_STATE.stadiumImage = img;
+      BG_STATE.stadiumReady = true;
+      cachedStadiumKey = "";
+      for (let i = 0; i < SPRITE_STATE.onReadyCallbacks.length; i++) {
+        SPRITE_STATE.onReadyCallbacks[i]();
+      }
+    };
+    img.onerror = () => {
+      BG_STATE.stadiumReady = false;
+    };
+    img.src = filePath;
+  }
+
   function initSpriteAssets(onReady) {
     if (typeof onReady === "function") {
+      SPRITE_STATE.onReadyCallbacks.push(onReady);
       if (SPRITE_STATE.ready) {
         onReady();
-      } else {
-        SPRITE_STATE.onReadyCallbacks.push(onReady);
       }
     }
+
+    loadStadiumAsset();
 
     if (SPRITE_STATE.masterImage || SPRITE_STATE._loading) return;
     SPRITE_STATE._loading = true;
@@ -531,14 +574,345 @@ const BotRenderer = (function () {
     return wheelDustCache;
   }
 
-  function ensureFinishLineCache(trackHeight, dpr) {
-    const h = Math.max(80, Math.round(trackHeight));
-    if (finishLineCache && cachedFinishHeight === h && cachedDpr === dpr) {
+  // Pre-render tile khán đài theo đúng chiều cao stadiumHeight để cuộn parallax 0.25x siêu mượt
+  function ensureStadiumTileCache(stadiumHeight, dpr) {
+    const h = Math.max(60, Math.round(stadiumHeight));
+    const readyFlag = BG_STATE.stadiumReady && BG_STATE.stadiumImage ? 1 : 0;
+    const key = `${h}_${dpr}_${readyFlag}`;
+    if (stadiumTileCache && cachedStadiumKey === key) return stadiumTileCache;
+
+    if (readyFlag) {
+      const img = BG_STATE.stadiumImage;
+      const natW = img.naturalWidth || img.width || 1205;
+      const natH = img.naturalHeight || img.height || 240;
+      const tileW = Math.max(120, Math.round(natW * (h / natH)));
+      const { canvas, ctx } = makeOffscreen(tileW, h, dpr);
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(img, 0, 0, tileW, h);
+
+      // Dải phân tách mảnh sát mép dưới khán đài để tiếp giáp sắc nét với curb trên
+      ctx.fillStyle = "rgba(7, 11, 20, 0.85)";
+      ctx.fillRect(0, h - 2, tileW, 2);
+
+      cachedStadiumKey = key;
+      stadiumTileCache = { canvas, width: tileW, height: h };
+      return stadiumTileCache;
+    }
+
+    // Fallback gọn nhẹ trong vài ms chờ WebP tải xong
+    const tileW = 512;
+    const { canvas, ctx } = makeOffscreen(tileW, h, dpr);
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, h);
+    skyGrad.addColorStop(0, "#060913");
+    skyGrad.addColorStop(0.7, "#0F172A");
+    skyGrad.addColorStop(1, "#162038");
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(0, 0, tileW, h);
+
+    // Đường chân tường khán đài tạm
+    ctx.fillStyle = "#1E293B";
+    ctx.fillRect(0, h - 14, tileW, 14);
+    ctx.fillStyle = "rgba(0, 240, 255, 0.35)";
+    ctx.fillRect(0, h - 14, tileW, 1.5);
+    ctx.fillStyle = "#070B14";
+    ctx.fillRect(0, h - 2, tileW, 2);
+
+    cachedStadiumKey = key;
+    stadiumTileCache = { canvas, width: tileW, height: h };
+    return stadiumTileCache;
+  }
+
+  // Vẽ dải viền đường đua (Curb) sọc chéo Cyan (#00F0FF) / Hồng (#EC4899) / Tối (#1E293B) liền mạch 512px
+  function drawSeamlessCurb(ctx, tileW, y, curbH, isTop) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, y, tileW, curbH);
+    ctx.clip();
+
+    // Nền tối chuẩn #1E293B
+    ctx.fillStyle = "#1E293B";
+    ctx.fillRect(0, y, tileW, curbH);
+
+    // Chu kỳ 64px chia hết hoàn toàn cho 512px (512 = 8 * 64) -> ghép vòng không lộ vết nối
+    const period = 64;
+    const stripeW = 14;
+    const slant = isTop ? 9 : -9;
+
+    for (let sx = -period; sx < tileW + period; sx += period) {
+      // Sọc chéo Cyan (#00F0FF)
+      ctx.fillStyle = "#00F0FF";
+      ctx.beginPath();
+      ctx.moveTo(sx, y);
+      ctx.lineTo(sx + stripeW, y);
+      ctx.lineTo(sx + stripeW + slant, y + curbH);
+      ctx.lineTo(sx + slant, y + curbH);
+      ctx.closePath();
+      ctx.fill();
+
+      // Sọc chéo Hồng/Tím (#EC4899)
+      const px = sx + 32;
+      ctx.fillStyle = "#EC4899";
+      ctx.beginPath();
+      ctx.moveTo(px, y);
+      ctx.lineTo(px + stripeW, y);
+      ctx.lineTo(px + stripeW + slant, y + curbH);
+      ctx.lineTo(px + slant, y + curbH);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // Dải highlight nhẹ cho khối 2D phẳng sắc nét (không phối cảnh 3D)
+    ctx.fillStyle = "rgba(255, 255, 255, 0.14)";
+    ctx.fillRect(0, isTop ? y + 1 : y + curbH - 2, tileW, 1);
+
+    // Đường viền mép ngoài & mép trong tiếp giáp mặt nhựa
+    ctx.fillStyle = "#090E1A";
+    ctx.fillRect(0, isTop ? y : y + curbH - 1, tileW, 1);
+    ctx.fillStyle = isTop ? "rgba(0, 240, 255, 0.65)" : "rgba(236, 72, 153, 0.65)";
+    ctx.fillRect(0, isTop ? y + curbH - 1.5 : y, tileW, 1.5);
+
+    ctx.restore();
+  }
+
+  // Vẽ họa tiết đường mạch điện (circuit lines) mảnh, mờ (opacity 0.08–0.12) chạy dọc 2 mép đường
+  function drawEdgeCircuitLines(ctx, tileW, roadTop, roadBottom) {
+    const roadH = roadBottom - roadTop;
+    if (roadH < 56) return;
+
+    const bandTop = roadTop + 10;
+    const bandBot = roadBottom - 10;
+
+    ctx.save();
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+
+    // Mạch Cyan dọc mép trên (bắt đầu & kết thúc cùng tung độ tại x=0 và x=512 để nối liền mạch)
+    ctx.strokeStyle = "rgba(0, 240, 255, 0.10)";
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(0, bandTop);
+    ctx.lineTo(74, bandTop);
+    ctx.lineTo(86, bandTop + 9);
+    ctx.lineTo(192, bandTop + 9);
+    ctx.lineTo(204, bandTop);
+    ctx.lineTo(342, bandTop);
+    ctx.lineTo(354, bandTop + 8);
+    ctx.lineTo(436, bandTop + 8);
+    ctx.lineTo(448, bandTop);
+    ctx.lineTo(tileW, bandTop);
+    ctx.stroke();
+
+    // Nhánh phụ tím mép trên
+    ctx.strokeStyle = "rgba(168, 85, 247, 0.09)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(118, bandTop + 9);
+    ctx.lineTo(126, bandTop + 17);
+    ctx.lineTo(168, bandTop + 17);
+    ctx.moveTo(378, bandTop + 8);
+    ctx.lineTo(386, bandTop + 15);
+    ctx.lineTo(418, bandTop + 15);
+    ctx.stroke();
+
+    // Các nút hàn (nodes) mảnh mép trên
+    const topNodes = [
+      [74, bandTop, "rgba(0, 240, 255, 0.12)"],
+      [168, bandTop + 17, "rgba(168, 85, 247, 0.11)"],
+      [204, bandTop, "rgba(0, 240, 255, 0.12)"],
+      [418, bandTop + 15, "rgba(168, 85, 247, 0.11)"]
+    ];
+    for (let i = 0; i < topNodes.length; i++) {
+      ctx.fillStyle = topNodes[i][2];
+      ctx.beginPath();
+      ctx.arc(topNodes[i][0], topNodes[i][1], 2.1, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Mạch Tím dọc mép dưới (nối liền mạch tại x=0 và x=512)
+    ctx.strokeStyle = "rgba(168, 85, 247, 0.10)";
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(0, bandBot);
+    ctx.lineTo(96, bandBot);
+    ctx.lineTo(108, bandBot - 9);
+    ctx.lineTo(226, bandBot - 9);
+    ctx.lineTo(238, bandBot);
+    ctx.lineTo(368, bandBot);
+    ctx.lineTo(380, bandBot - 8);
+    ctx.lineTo(462, bandBot - 8);
+    ctx.lineTo(474, bandBot);
+    ctx.lineTo(tileW, bandBot);
+    ctx.stroke();
+
+    // Nhánh phụ cyan mép dưới
+    ctx.strokeStyle = "rgba(0, 240, 255, 0.09)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(140, bandBot - 9);
+    ctx.lineTo(148, bandBot - 17);
+    ctx.lineTo(194, bandBot - 17);
+    ctx.moveTo(404, bandBot - 8);
+    ctx.lineTo(412, bandBot - 15);
+    ctx.lineTo(444, bandBot - 15);
+    ctx.stroke();
+
+    // Các nút hàn (nodes) mảnh mép dưới
+    const botNodes = [
+      [96, bandBot, "rgba(168, 85, 247, 0.12)"],
+      [194, bandBot - 17, "rgba(0, 240, 255, 0.11)"],
+      [238, bandBot, "rgba(168, 85, 247, 0.12)"],
+      [444, bandBot - 15, "rgba(0, 240, 255, 0.11)"]
+    ];
+    for (let i = 0; i < botNodes.length; i++) {
+      ctx.fillStyle = botNodes[i][2];
+      ctx.beginPath();
+      ctx.arc(botNodes[i][0], botNodes[i][1], 2.1, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.restore();
+  }
+
+  // Vẽ cụm mũi tên tốc độ (>>>) mảnh, mờ hướng sang phải để tăng cảm giác di chuyển
+  function drawSpeedChevrons(ctx, centerX, centerY, halfH, color) {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    const step = 11;
+    const tip = Math.min(8, halfH * 0.85);
+    for (let k = -1; k <= 1; k++) {
+      const cx = centerX + k * step;
+      ctx.beginPath();
+      ctx.moveTo(cx - tip * 0.55, centerY - halfH);
+      ctx.lineTo(cx + tip * 0.55, centerY);
+      ctx.lineTo(cx - tip * 0.55, centerY + halfH);
+      ctx.stroke();
+    }
+  }
+
+  /**
+   * Pre-render 1 tile mặt đường rộng 512px, cao bằng trackHeight vào OffscreenCanvas.
+   * Chỉ vẽ lại khi khởi tạo, đổi size map (Nhỏ/Vừa/Lớn), đổi số làn hoặc resize màn hình.
+   */
+  function ensureTrackTileCache(trackHeight, laneCount, mapSize, dpr) {
+    const h = Math.max(100, Math.round(trackHeight));
+    const key = `${h}_${laneCount}_${mapSize}_${dpr}`;
+    if (trackTileCache && cachedTrackKey === key) return trackTileCache;
+
+    const tileW = TRACK_TILE_WIDTH;
+    const curbH = CURB_HEIGHT;
+    const roadTop = curbH;
+    const roadBottom = h - curbH;
+    const roadH = Math.max(40, roadBottom - roadTop);
+
+    const { canvas, ctx } = makeOffscreen(tileW, h, dpr);
+
+    // 1. Mặt nhựa tối màu #0F172A độ tương phản thấp để bot & badge ID nổi bật
+    ctx.fillStyle = "#0F172A";
+    ctx.fillRect(0, roadTop, tileW, roadH);
+
+    // Nhiễu hạt asphalt siêu nhẹ (dùng LCG cố định để đồng nhất mọi lần resize)
+    let seed = 1337 + h * 17;
+    const grainCount = Math.min(480, Math.round((tileW * roadH) / 420));
+    for (let i = 0; i < grainCount; i++) {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      const gx = seed % tileW;
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      const gy = roadTop + (seed % roadH);
+      ctx.fillStyle = (i & 1) === 0 ? "rgba(30, 41, 59, 0.34)" : "rgba(7, 11, 20, 0.30)";
+      ctx.fillRect(gx, gy, (i & 3) === 0 ? 2 : 1, 1);
+    }
+
+    // Vùng viền tối rất dịu sát 2 mép curb (phẳng 2D)
+    ctx.fillStyle = "rgba(8, 12, 22, 0.32)";
+    ctx.fillRect(0, roadTop, tileW, 5);
+    ctx.fillRect(0, roadBottom - 5, tileW, 5);
+
+    // 2. Đường mạch điện (circuit lines) mảnh, mờ màu cyan & tím dọc 2 mép đường
+    drawEdgeCircuitLines(ctx, tileW, roadTop, roadBottom);
+
+    // 3. Vạch chia làn ngang đứt nét mờ (opacity 0.15–0.20) chia đều theo roadHeight
+    // Chu kỳ [16, 16] = 32px chia hết cho 512px -> ghép ngang hoàn toàn liền mạch
+    if (laneCount > 1) {
+      ctx.save();
+      ctx.strokeStyle = "rgba(186, 230, 253, 0.17)";
+      ctx.lineWidth = 1.2;
+      ctx.setLineDash([16, 16]);
+      ctx.beginPath();
+      for (let i = 1; i < laneCount; i++) {
+        const y = Math.round(roadTop + (roadH / laneCount) * i) + 0.5;
+        ctx.moveTo(0, y);
+        ctx.lineTo(tileW, y);
+      }
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+    }
+
+    // 4. Cụm mũi tên chỉ hướng tốc độ (>>>) màu cyan/tím mờ đặt thưa
+    const laneH = roadH / Math.max(1, laneCount);
+    const chevronHalfH = Math.max(4, Math.min(8.5, laneH * 0.22));
+    const laneStep = laneCount >= 8 ? 3 : laneCount >= 5 ? 2 : 1;
+    let slot = 0;
+    for (let lane = 0; lane < laneCount; lane += laneStep) {
+      const cy = Math.round(roadTop + (lane + 0.5) * laneH);
+      const cx = slot % 2 === 0 ? 136 : 392;
+      const color = slot % 2 === 0 ? "rgba(0, 240, 255, 0.11)" : "rgba(168, 85, 247, 0.11)";
+      drawSpeedChevrons(ctx, cx, cy, chevronHalfH, color);
+      slot++;
+    }
+
+    // 5. Viền đường đua (Curb) trên & dưới thẳng ngang 100%
+    drawSeamlessCurb(ctx, tileW, 0, curbH, true);
+    drawSeamlessCurb(ctx, tileW, h - curbH, curbH, false);
+
+    cachedTrackKey = key;
+    trackTileCache = { canvas, width: tileW, height: h };
+    return trackTileCache;
+  }
+
+  // Pre-render vạch START thẳng đứng 90° (Cyan sáng + dải kẻ sọc mảnh)
+  function ensureStartLineCache(roadHeight, dpr) {
+    const h = Math.max(40, Math.round(roadHeight));
+    const key = `${h}_${dpr}`;
+    if (startLineCache && cachedStartKey === key) return startLineCache;
+
+    const w = 18;
+    const anchorX = 9;
+    const { canvas, ctx } = makeOffscreen(w, h, dpr);
+
+    // Dải hắt sáng cyan phẳng (thay thế hoàn toàn shadowBlur)
+    ctx.fillStyle = "rgba(0, 240, 255, 0.16)";
+    ctx.fillRect(anchorX - 5, 0, 10, h);
+
+    // Dải kẻ sọc mảnh ngay bên trái vạch chính
+    const seg = 8;
+    for (let y = 0; y < h; y += seg) {
+      ctx.fillStyle = ((y / seg) & 1) === 0 ? "rgba(0, 240, 255, 0.72)" : "rgba(15, 23, 42, 0.85)";
+      ctx.fillRect(anchorX - 6, y, 3, Math.min(seg, h - y));
+    }
+
+    // Đường thẳng đứng 90° màu cyan sáng (#00F0FF)
+    ctx.fillStyle = "#00F0FF";
+    ctx.fillRect(anchorX - 1.5, 0, 3, h);
+
+    cachedStartKey = key;
+    startLineCache = { canvas, width: w, height: h, anchorX };
+    return startLineCache;
+  }
+
+  // Pre-render vạch FINISH caro 24px dựng thẳng đứng 90° chuẩn xác tại tọa độ về đích
+  function ensureFinishLineCache(roadHeight, dpr) {
+    const h = Math.max(40, Math.round(roadHeight));
+    const key = `${h}_${dpr}`;
+    if (finishLineCache && cachedFinishKey === key) {
       return finishLineCache;
     }
 
-    const sq = 12;
-    const cols = 2;
+    const sq = 8;
+    const cols = 3; // 3 * 8 = 24px (nằm chuẩn trong 20px–24px)
     const w = sq * cols;
     const { canvas, ctx } = makeOffscreen(w, h, dpr);
     const rows = Math.ceil(h / sq);
@@ -547,14 +921,64 @@ const BotRenderer = (function () {
       for (let c = 0; c < cols; c++) {
         const y = r * sq;
         const cellH = Math.min(sq, h - y);
-        ctx.fillStyle = (r + c) % 2 === 0 ? "#F8FAFC" : "#0F172A";
+        ctx.fillStyle = (r + c) % 2 === 0 ? "#E0F2FE" : "#0F172A";
         ctx.fillRect(c * sq, y, sq, cellH);
       }
     }
 
-    cachedFinishHeight = h;
+    // Viền sắc nét 90° ở đúng mép đón đích (x = 0) để không gây ảo giác lệch làn
+    ctx.fillStyle = "#00F0FF";
+    ctx.fillRect(0, 0, 1.5, h);
+    ctx.fillStyle = "rgba(0, 240, 255, 0.35)";
+    ctx.fillRect(w - 1, 0, 1, h);
+
+    cachedFinishKey = key;
     finishLineCache = { canvas, width: w, height: h };
     return finishLineCache;
+  }
+
+  // Pre-render các biển báo mốc thế giới (START, 20%, 40%, 60%, 80%, FINISH) -> 0 fillText ở 60 FPS
+  function makeMarkerBadge(text, textColor, borderColor, bgColor, dpr) {
+    const font = "800 10px 'Segoe UI', system-ui, sans-serif";
+    const m = makeOffscreen(8, 8, 1);
+    m.ctx.font = font;
+    const textW = Math.ceil(m.ctx.measureText(text).width);
+    const padX = 6;
+    const pillW = Math.max(30, textW + padX * 2);
+    const pillH = 16;
+    const cw = pillW + 2;
+    const ch = pillH + 2;
+
+    const { canvas, ctx } = makeOffscreen(cw, ch, dpr);
+    ctx.fillStyle = bgColor;
+    ctx.beginPath();
+    ctx.roundRect(1, 1, pillW, pillH, 4);
+    ctx.fill();
+
+    ctx.strokeStyle = borderColor;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.roundRect(1, 1, pillW, pillH, 4);
+    ctx.stroke();
+
+    ctx.font = font;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = textColor;
+    ctx.fillText(text, cw / 2, ch / 2 + 0.5);
+
+    return { canvas, width: cw, height: ch, halfW: cw / 2 };
+  }
+
+  function ensureMarkerBadges(dpr) {
+    if (cachedMarkerDpr === dpr && markerBadgeCache.START) return;
+    cachedMarkerDpr = dpr;
+    markerBadgeCache.START = makeMarkerBadge("START", "#00F0FF", "rgba(0, 240, 255, 0.72)", "rgba(8, 13, 25, 0.90)", dpr);
+    markerBadgeCache["20%"] = makeMarkerBadge("20%", "#CBD5E1", "rgba(0, 240, 255, 0.35)", "rgba(8, 13, 25, 0.84)", dpr);
+    markerBadgeCache["40%"] = makeMarkerBadge("40%", "#CBD5E1", "rgba(0, 240, 255, 0.35)", "rgba(8, 13, 25, 0.84)", dpr);
+    markerBadgeCache["60%"] = makeMarkerBadge("60% ⚡", "#FDA4AF", "rgba(236, 72, 153, 0.55)", "rgba(24, 10, 24, 0.88)", dpr);
+    markerBadgeCache["80%"] = makeMarkerBadge("80% ⚡", "#FDA4AF", "rgba(236, 72, 153, 0.65)", "rgba(24, 10, 24, 0.88)", dpr);
+    markerBadgeCache.FINISH = makeMarkerBadge("🏁 FINISH", "#FACC15", "rgba(250, 204, 21, 0.78)", "rgba(14, 16, 28, 0.92)", dpr);
   }
 
   // Pre-render ID Badge phía trên đầu bot (`idBadgePosition: "top"`)
@@ -717,6 +1141,7 @@ const BotRenderer = (function () {
     }
 
     ensureIconCaches(dpr);
+    ensureMarkerBadges(dpr);
     return { width: viewWidth, height: viewHeight, dprChanged };
   }
 
@@ -725,149 +1150,184 @@ const BotRenderer = (function () {
   }
 
   function getTrackBounds(botCount) {
-    const maxTop = Math.floor(viewHeight * 0.34);
-    const availTop = Math.min(hudTopInset, maxTop);
-    const isCompact = viewHeight < 450 || viewWidth < 600;
-    const minBottomMargin = isCompact ? 14 : 22;
-    const maxAvailHeight = Math.max(120, viewHeight - availTop - minBottomMargin);
+    const isCompact = viewHeight < 460 || viewWidth < 600;
 
-    const count = Math.max(2, botCount || 2);
-    let desiredHeight;
-    if (count <= 10) {
-      desiredHeight = 128 + count * 44;
-    } else if (count <= 30) {
-      const t = (count - 10) / 20;
-      desiredHeight = Math.max(380, maxAvailHeight * (0.62 + t * 0.2));
-    } else if (count <= 100) {
-      const t = (count - 30) / 70;
-      desiredHeight = maxAvailHeight * (0.80 + t * 0.16);
+    // 1. Vùng khán đài (Top Parallax): cố định từ y = 0 đến y = stadiumHeight (~100px–120px)
+    let stadiumHeight;
+    if (viewHeight >= 560) {
+      stadiumHeight = 116;
+    } else if (viewHeight >= 450) {
+      stadiumHeight = Math.round(100 + ((viewHeight - 450) / 110) * 16);
     } else {
-      desiredHeight = maxAvailHeight;
+      stadiumHeight = Math.max(84, Math.min(100, Math.round(viewHeight * 0.24)));
     }
 
-    const trackHeight = Math.round(Math.max(136, Math.min(maxAvailHeight, desiredHeight)));
-    const top = Math.round(availTop + (maxAvailHeight - trackHeight) / 2);
-    const bottom = top + trackHeight;
-    return { top, bottom, height: trackHeight };
+    const trackTop = stadiumHeight;
+    const availBelow = Math.max(120, viewHeight - trackTop);
+
+    // 2. Vùng đường đua (Track): co giãn theo 3 size Map (Nhỏ / Vừa / Lớn) và kích thước cửa sổ
+    const profileMargin = isCompact
+      ? (currentMapProfile.bottomMarginMobile || 22)
+      : (currentMapProfile.bottomMarginDesktop || 34);
+
+    let bottomMargin = profileMargin;
+    if (!isCompact) {
+      if (currentMapProfile.size === "small") {
+        // Map Nhỏ (2–30 bot): gọn gàng vừa mắt trên màn hình lớn
+        const smallScale = Math.min(1, Math.max(0, ((botCount || 10) - 2) / 28));
+        const extraRatio = 0.26 - smallScale * 0.08;
+        bottomMargin = Math.max(profileMargin, Math.round(availBelow * extraRatio));
+      } else if (currentMapProfile.size === "medium") {
+        // Map Vừa (31–100 bot): cân đối
+        bottomMargin = Math.max(profileMargin, Math.round(availBelow * 0.08));
+      } else {
+        // Map Lớn (101–200 bot): mở rộng tối đa diện tích đường đua
+        bottomMargin = profileMargin;
+      }
+    }
+
+    // Đảm bảo luôn đủ chiều cao tối thiểu cho curb + bot + badge
+    const minTrackHeight = Math.min(availBelow - 8, 148);
+    const trackHeight = Math.max(minTrackHeight, Math.round(availBelow - bottomMargin));
+    const trackBottom = trackTop + trackHeight;
+    const curbHeight = CURB_HEIGHT;
+    const roadTop = trackTop + curbHeight;
+    const roadBottom = trackBottom - curbHeight;
+
+    return {
+      stadiumHeight,
+      top: trackTop,
+      bottom: trackBottom,
+      height: trackHeight,
+      curbHeight,
+      roadTop,
+      roadBottom,
+      roadHeight: Math.max(40, roadBottom - roadTop)
+    };
+  }
+
+  function resolveLaneCount(botCount) {
+    const count = Math.max(2, botCount || 2);
+    if (count <= 12) return count;
+    if (viewHeight < 420) {
+      return Math.max(4, Math.round((currentMapProfile.laneCount || 6) * 0.6));
+    }
+    return currentMapProfile.laneCount || 6;
   }
 
   function drawTrack(ctx, cameraX, trackLength, startOffsetX, botCount) {
-    ctx.fillStyle = "#080C16";
-    ctx.fillRect(0, 0, viewWidth, viewHeight);
-
     const bounds = getTrackBounds(botCount);
+    const laneCount = resolveLaneCount(botCount);
+    ensureMarkerBadges(cachedDpr);
 
-    // Mặt đường đua theo cỡ Map
-    ctx.fillStyle = currentMapProfile.trackColor || "#131C32";
-    ctx.fillRect(0, bounds.top, viewWidth, bounds.height);
-
-    // Viền neon trên (Cyan) & dưới (Purple) dùng 2 lớp stroke thay vì shadowBlur
-    ctx.lineWidth = 6;
-    ctx.strokeStyle = "rgba(0, 240, 255, 0.22)";
-    ctx.beginPath();
-    ctx.moveTo(0, bounds.top);
-    ctx.lineTo(viewWidth, bounds.top);
-    ctx.stroke();
-
-    ctx.lineWidth = 2.5;
-    ctx.strokeStyle = "#00F0FF";
-    ctx.beginPath();
-    ctx.moveTo(0, bounds.top);
-    ctx.lineTo(viewWidth, bounds.top);
-    ctx.stroke();
-
-    ctx.lineWidth = 6;
-    ctx.strokeStyle = "rgba(168, 85, 247, 0.22)";
-    ctx.beginPath();
-    ctx.moveTo(0, bounds.bottom);
-    ctx.lineTo(viewWidth, bounds.bottom);
-    ctx.stroke();
-
-    ctx.lineWidth = 2.5;
-    ctx.strokeStyle = "#A855F7";
-    ctx.beginPath();
-    ctx.moveTo(0, bounds.bottom);
-    ctx.lineTo(viewWidth, bounds.bottom);
-    ctx.stroke();
-
-    // Các làn chạy ngang
-    const count = Math.max(2, botCount || 2);
-    const laneCount = count <= 12
-      ? count
-      : (viewHeight < 420
-        ? Math.max(4, Math.round(currentMapProfile.laneCount * 0.6))
-        : currentMapProfile.laneCount);
-    ctx.strokeStyle = "rgba(148, 163, 184, 0.08)";
-    ctx.lineWidth = 1;
-    ctx.setLineDash([16, 18]);
-    ctx.lineDashOffset = cameraX;
-    ctx.beginPath();
-    for (let i = 1; i < laneCount; i++) {
-      const y = bounds.top + (bounds.height / laneCount) * i;
-      ctx.moveTo(0, y);
-      ctx.lineTo(viewWidth, y);
+    // =========================================================================
+    // LỚP 1: KHÁN ĐÀI (TOP PARALLAX 0.25x) — y = 0 .. trackTop
+    // =========================================================================
+    const stadiumTile = ensureStadiumTileCache(bounds.stadiumHeight, cachedDpr);
+    const sTileW = stadiumTile.width;
+    const stadiumOffsetX = -(((cameraX * STADIUM_PARALLAX) % sTileW + sTileW) % sTileW);
+    for (let x = Math.floor(stadiumOffsetX); x < viewWidth; x += sTileW) {
+      ctx.drawImage(stadiumTile.canvas, x, 0, sTileW, bounds.stadiumHeight);
     }
-    ctx.stroke();
-    ctx.setLineDash([]);
 
-    // Các mốc khoảng cách (20%, 40%, 60%, 80%)
-    const markers = [0.2, 0.4, 0.6, 0.8];
-    const isNarrow = viewWidth < 520;
-    ctx.font = isNarrow ? "700 10px 'Segoe UI', sans-serif" : "700 11px 'Segoe UI', sans-serif";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "alphabetic";
+    // =========================================================================
+    // LỚP 2: TILE MẶT ĐƯỜNG 512px (OFFSCREEN CANVAS, CUỘN 1.0x THEO cameraX)
+    // =========================================================================
+    const trackTile = ensureTrackTileCache(bounds.height, laneCount, currentMapProfile.size, cachedDpr);
+    const tTileW = trackTile.width;
+    const trackOffsetX = -(((cameraX % tTileW) + tTileW) % tTileW);
+    for (let x = Math.floor(trackOffsetX); x < viewWidth; x += tTileW) {
+      ctx.drawImage(trackTile.canvas, x, bounds.top, tTileW, bounds.height);
+    }
+
+    // Dải nền tối phía dưới đường đua (nếu bottomMargin > 0)
+    if (bounds.bottom < viewHeight) {
+      const belowH = viewHeight - bounds.bottom;
+      ctx.fillStyle = "#080C16";
+      ctx.fillRect(0, bounds.bottom, viewWidth, belowH);
+      ctx.fillStyle = "rgba(168, 85, 247, 0.14)";
+      ctx.fillRect(0, bounds.bottom, viewWidth, 1);
+    }
+
+    // =========================================================================
+    // LỚP 3: CÁC VẠCH MỐC THẾ GIỚI (THẲNG ĐỨNG 90° TUYỆT ĐỐI)
+    // =========================================================================
+    const labelY = Math.max(4, bounds.top - 18);
+
+    // 3a. Mốc tiến độ 20%, 40%, 60%, 80%
+    const markers = [
+      { ratio: 0.2, key: "20%", danger: false },
+      { ratio: 0.4, key: "40%", danger: false },
+      { ratio: 0.6, key: "60%", danger: true },
+      { ratio: 0.8, key: "80%", danger: true }
+    ];
 
     for (let i = 0; i < markers.length; i++) {
-      const ratio = markers[i];
-      const screenX = startOffsetX + trackLength * ratio - cameraX;
+      const m = markers[i];
+      const screenX = Math.round(startOffsetX + trackLength * m.ratio - cameraX);
       if (screenX < -50 || screenX > viewWidth + 50) continue;
 
-      ctx.strokeStyle = ratio >= 0.6 ? "rgba(244, 63, 94, 0.24)" : "rgba(0, 240, 255, 0.14)";
+      ctx.strokeStyle = m.danger ? "rgba(236, 72, 153, 0.26)" : "rgba(0, 240, 255, 0.16)";
       ctx.lineWidth = 1.5;
       ctx.setLineDash([6, 6]);
       ctx.beginPath();
-      ctx.moveTo(screenX, bounds.top + 3);
-      ctx.lineTo(screenX, bounds.bottom - 3);
+      ctx.moveTo(screenX + 0.5, bounds.roadTop + 1);
+      ctx.lineTo(screenX + 0.5, bounds.roadBottom - 1);
       ctx.stroke();
       ctx.setLineDash([]);
 
-      ctx.fillStyle = ratio >= 0.6 ? "rgba(251, 113, 133, 0.82)" : "rgba(148, 163, 184, 0.68)";
-      const label = ratio >= 0.6
-        ? (isNarrow ? `${Math.round(ratio * 100)}% ⚡` : `${Math.round(ratio * 100)}% ⚡ DANGER`)
-        : `${Math.round(ratio * 100)}%`;
-      ctx.fillText(label, screenX, bounds.top - 7);
+      const badge = markerBadgeCache[m.key];
+      if (badge) {
+        ctx.drawImage(badge.canvas, Math.round(screenX - badge.halfW), labelY, badge.width, badge.height);
+      }
     }
 
-    // Vạch xuất phát (Start Line)
-    const startScreenX = startOffsetX - cameraX;
-    if (startScreenX > -40 && startScreenX < viewWidth + 40) {
-      ctx.strokeStyle = "rgba(0, 240, 255, 0.6)";
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(startScreenX, bounds.top);
-      ctx.lineTo(startScreenX, bounds.bottom);
-      ctx.stroke();
+    // 3b. Vạch START (Cyan sáng + kẻ sọc mảnh thẳng đứng 90°)
+    const startScreenX = Math.round(startOffsetX - cameraX);
+    if (startScreenX > -45 && startScreenX < viewWidth + 45) {
+      const startSprite = ensureStartLineCache(bounds.roadHeight, cachedDpr);
+      ctx.drawImage(
+        startSprite.canvas,
+        startScreenX - startSprite.anchorX,
+        bounds.roadTop,
+        startSprite.width,
+        startSprite.height
+      );
 
-      ctx.fillStyle = "#00F0FF";
-      ctx.font = "800 11px 'Segoe UI', sans-serif";
-      ctx.fillText("START", startScreenX, bounds.top - 7);
+      const startBadge = markerBadgeCache.START;
+      if (startBadge) {
+        ctx.drawImage(
+          startBadge.canvas,
+          Math.round(startScreenX - startBadge.halfW),
+          labelY,
+          startBadge.width,
+          startBadge.height
+        );
+      }
     }
 
-    // Vạch đích kẻ caro (từ Offscreen Cache)
-    const finishScreenX = startOffsetX + trackLength - cameraX;
-    if (finishScreenX > -50 && finishScreenX < viewWidth + 50) {
-      const finishSprite = ensureFinishLineCache(bounds.height, cachedDpr);
+    // 3c. Vạch FINISH (Caro 24px dựng thẳng đứng 90° chuẩn xác tại tọa độ về đích)
+    const finishScreenX = Math.round(startOffsetX + trackLength - cameraX);
+    if (finishScreenX > -55 && finishScreenX < viewWidth + 55) {
+      const finishSprite = ensureFinishLineCache(bounds.roadHeight, cachedDpr);
       ctx.drawImage(
         finishSprite.canvas,
-        Math.round(finishScreenX),
-        bounds.top,
+        finishScreenX,
+        bounds.roadTop,
         finishSprite.width,
         finishSprite.height
       );
 
-      ctx.fillStyle = "#FACC15";
-      ctx.font = "900 12px 'Segoe UI', sans-serif";
-      ctx.fillText("🏁 FINISH", finishScreenX + finishSprite.width / 2, bounds.top - 7);
+      const finishBadge = markerBadgeCache.FINISH;
+      if (finishBadge) {
+        ctx.drawImage(
+          finishBadge.canvas,
+          Math.round(finishScreenX + finishSprite.width / 2 - finishBadge.halfW),
+          labelY,
+          finishBadge.width,
+          finishBadge.height
+        );
+      }
     }
 
     return bounds;
@@ -1116,12 +1576,33 @@ const BotRenderer = (function () {
 
     const radius = cachedRadius || computeBotRadius(botCount);
     const drawSize = cachedDrawSize || computeBotDrawSize(botCount);
-    const useExactLaneCenter = botCount <= 12;
+    const renderCfg = SPRITE_STATE.config.render || DEFAULT_BOT_SPRITE_CONFIG.render;
+    const badgePos = renderCfg.idBadgePosition || "top";
+    const badgeH = drawSize >= 48 ? 19 : 18;
 
-    // Chừa khoảng thoáng trên (cho sprite + top ID badge không chạm viền neon) và dưới (cho bánh xe + bóng đổ)
-    const padTop = Math.round(drawSize * 0.66 + 22);
-    const padBottom = Math.round(drawSize * 0.38 + 6);
-    const usableHeight = Math.max(24, bounds.height - padTop - padBottom);
+    // Khóa chặt vùng chạy của bot (kể cả số ID badge trên đầu và lốp/bóng đổ phía dưới)
+    // nằm hoàn toàn bên trong [trackTop + curbHeight + padding, trackBottom - curbHeight - padding]
+    const topSpriteReach = drawSize * (TIRE_BOTTOM_V - 0.34);
+    const topBadgeReach = badgePos === "top" ? drawSize * (TIRE_BOTTOM_V - 0.34 - 0.14) + badgeH : 0;
+    const botTopExtent = Math.ceil(Math.max(topSpriteReach, topBadgeReach));
+
+    const bottomShadowReach = drawSize * 0.34 + Math.max(4, drawSize * 0.11);
+    const bottomBadgeReach = badgePos === "bottom" ? drawSize * 0.34 + 2 + badgeH : 0;
+    const botBottomExtent = Math.ceil(Math.max(bottomShadowReach, bottomBadgeReach));
+
+    const topPadding = 6;
+    const bottomPadding = 5;
+    let minBotY = bounds.roadTop + botTopExtent + topPadding;
+    let maxBotY = bounds.roadBottom - botBottomExtent - bottomPadding;
+
+    // Fallback an toàn nếu màn hình cực thấp khiến khoảng trống âm
+    if (maxBotY < minBotY) {
+      const midY = (bounds.roadTop + bounds.roadBottom) * 0.5;
+      minBotY = midY;
+      maxBotY = midY;
+    }
+
+    const usableHeight = Math.max(0, maxBotY - minBotY);
     const minVisibleX = -drawSize * 2.2;
     const maxVisibleX = viewWidth + drawSize * 1.5;
 
@@ -1132,9 +1613,8 @@ const BotRenderer = (function () {
       if (bot.status !== "dnf") continue;
       const screenX = state.startOffsetX + bot.x - state.cameraX;
       if (screenX < minVisibleX || screenX > maxVisibleX) continue;
-      const screenY = useExactLaneCenter
-        ? bounds.top + padTop + (bot.laneRatio - 0.5 / botCount) * (botCount > 1 ? usableHeight / (1 - 1 / botCount) : 0)
-        : bounds.top + padTop + bot.laneRatio * usableHeight;
+      const rawY = minBotY + bot.laneRatio * usableHeight;
+      const screenY = rawY < minBotY ? minBotY : rawY > maxBotY ? maxBotY : rawY;
       drawBot(ctx, bot, screenX, screenY, state.elapsedTime, radius, drawSize);
     }
 
@@ -1144,9 +1624,8 @@ const BotRenderer = (function () {
       if (bot.status === "dnf") continue;
       const screenX = state.startOffsetX + bot.x - state.cameraX;
       if (screenX < minVisibleX || screenX > maxVisibleX) continue;
-      const screenY = useExactLaneCenter
-        ? bounds.top + padTop + (bot.laneRatio - 0.5 / botCount) * (botCount > 1 ? usableHeight / (1 - 1 / botCount) : 0)
-        : bounds.top + padTop + bot.laneRatio * usableHeight;
+      const rawY = minBotY + bot.laneRatio * usableHeight;
+      const screenY = rawY < minBotY ? minBotY : rawY > maxBotY ? maxBotY : rawY;
       drawBot(ctx, bot, screenX, screenY, state.elapsedTime, radius, drawSize);
     }
   }
