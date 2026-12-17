@@ -6,7 +6,7 @@
     <title>PHANTOM ARCADE — The Ultimate Gaming Hub</title>
     <link rel="icon" type="image/png" href="assets/favicon.png" />
     <link rel="apple-touch-icon" href="assets/logo.png" />
-    <link rel="stylesheet" href="style.css?v=4" />
+    <link rel="stylesheet" href="style.css?v=5" />
     <script>
       // Apply saved theme immediately to prevent flash & preload active LCP hero banner
       ;(function () {
@@ -97,15 +97,15 @@
               decoding="async"
               fetchpriority="high"
             />
+            <div class="hero-skeleton" aria-hidden="true">
+              <div class="skeleton-glow"></div>
+              <span class="skeleton-label">HERO BANNER IMAGE</span>
+            </div>
             <script>
               if (document.documentElement.getAttribute('data-theme') === 'light') {
                 document.getElementById('hero-banner-img').src = 'assets/hero-banner-light.webp'
               }
             </script>
-            <div class="hero-skeleton" aria-hidden="true">
-              <div class="skeleton-glow"></div>
-              <span class="skeleton-label">HERO BANNER IMAGE</span>
-            </div>
           </div>
         </section>
 
