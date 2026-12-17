@@ -147,7 +147,9 @@ function renderAppsGrid() {
     footer.appendChild(cta);
 
     body.appendChild(title);
-    body.appendChild(desc);
+    if (app.description) {
+      body.appendChild(desc);
+    }
     body.appendChild(footer);
 
     card.appendChild(media);

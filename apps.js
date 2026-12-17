@@ -33,6 +33,14 @@ const APPS = [
     url: "games/bot-racing/index.html"
   },
   {
+    id: "phantom-slot-machine",
+    title: "PHANTOM SLOT MACHINE",
+    description: "Pull the lever. Hold your breath. Hit your number. Feeling lucky? Step up and play!",
+    ctaLabel: "PLAY NOW",
+    banner: "assets/phantom-slots/hero-baner.webp",
+    url: "games/phantom-slot-machine/index.html"
+  },
+  {
     id: "duck-race-arena",
     title: "DUCK RACE ARENA",
     description: "🦆 Chaotic 80-duck race simulator with custom randomizer presets. Jump in and race instantly!",
