@@ -105,6 +105,8 @@ const BotRenderer = (function () {
   let cachedRadius = 0;
   let cachedDrawSize = 52;
   let cachedDpr = 1;
+  let cachedBadgeRosterKey = "";
+  let measureCtx = null;
 
   // Tọa độ chuẩn của thân bot & tâm bánh xe trong ô 128x128 sau khi căn thẳng hàng lốp xe
   const BODY_ANCHOR_U = 75.5 / 128; // Tâm đầu/thân bot (để căn ID Badge & bóng gầm thẳng trục)
@@ -134,6 +136,16 @@ const BotRenderer = (function () {
     if (!path) return "";
     if (/^(https?:|data:|blob:|\/|\.\.\/)/i.test(path)) return path;
     return ASSET_ROOT + path.replace(/^\.?\//, "");
+  }
+
+  function getMeasureCtx() {
+    if (!measureCtx) {
+      const c = document.createElement("canvas");
+      c.width = 1;
+      c.height = 1;
+      measureCtx = c.getContext("2d");
+    }
+    return measureCtx;
   }
 
   function makeOffscreen(w, h, dpr) {
@@ -940,9 +952,9 @@ const BotRenderer = (function () {
   // Pre-render các biển báo mốc thế giới (START, 20%, 40%, 60%, 80%, FINISH) -> 0 fillText ở 60 FPS
   function makeMarkerBadge(text, textColor, borderColor, bgColor, dpr) {
     const font = "800 10px 'Segoe UI', system-ui, sans-serif";
-    const m = makeOffscreen(8, 8, 1);
-    m.ctx.font = font;
-    const textW = Math.ceil(m.ctx.measureText(text).width);
+    const mCtx = getMeasureCtx();
+    mCtx.font = font;
+    const textW = Math.ceil(mCtx.measureText(text).width);
     const padX = 6;
     const pillW = Math.max(30, textW + padX * 2);
     const pillH = 16;
@@ -986,10 +998,10 @@ const BotRenderer = (function () {
     const fontSize = drawSize >= 48 ? 10 : 9;
     const font = `800 ${fontSize}px 'Segoe UI', system-ui, sans-serif`;
 
-    // Đo kích thước chữ bằng canvas tạm siêu nhẹ
-    const measure = makeOffscreen(8, 8, 1);
-    measure.ctx.font = font;
-    const textW = Math.ceil(measure.ctx.measureText(bot.shortLabel).width);
+    // Đo kích thước chữ bằng canvas đo dùng chung (tránh cấp phát canvas thừa)
+    const mCtx = getMeasureCtx();
+    mCtx.font = font;
+    const textW = Math.ceil(mCtx.measureText(bot.shortLabel).width);
 
     const padX = 5;
     const dotSize = 4;
@@ -1091,18 +1103,30 @@ const BotRenderer = (function () {
     cachedRadius = radius;
     cachedDrawSize = drawSize;
 
-    botBadgeCache.clear();
-    botFallbackCache.clear();
     ensureIconCaches(cachedDpr);
     ensureShadowCache(drawSize, cachedDpr);
     ensureBoostTrailCache(drawSize, cachedDpr);
     ensureWheelSpinCache(drawSize, cachedDpr);
     ensureWheelDustCache(drawSize, cachedDpr);
 
-    for (let i = 0; i < bots.length; i++) {
-      const bot = bots[i];
-      botBadgeCache.set(bot.id, renderBotBadge(bot, drawSize, cachedDpr));
-      if (!SPRITE_STATE.ready) {
+    const rosterKey = `${bots.length}_${bots[0].id}_${bots[0].shortLabel}_${bots[bots.length - 1].id}_${bots[bots.length - 1].shortLabel}_${drawSize}_${cachedDpr}`;
+    const needBadges = cachedBadgeRosterKey !== rosterKey || botBadgeCache.size !== bots.length;
+
+    if (needBadges) {
+      botBadgeCache.clear();
+      for (let i = 0; i < bots.length; i++) {
+        const bot = bots[i];
+        botBadgeCache.set(bot.id, renderBotBadge(bot, drawSize, cachedDpr));
+      }
+      cachedBadgeRosterKey = rosterKey;
+    }
+
+    if (SPRITE_STATE.ready) {
+      if (botFallbackCache.size > 0) botFallbackCache.clear();
+    } else if (needBadges || botFallbackCache.size !== bots.length) {
+      botFallbackCache.clear();
+      for (let i = 0; i < bots.length; i++) {
+        const bot = bots[i];
         botFallbackCache.set(bot.id, {
           normal: renderBotFallbackVariant(bot, radius, cachedDpr, "normal"),
           boost: renderBotFallbackVariant(bot, radius, cachedDpr, "boost"),

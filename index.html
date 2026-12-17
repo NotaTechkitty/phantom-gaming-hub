@@ -6,14 +6,20 @@
     <title>PHANTOM ARCADE — The Ultimate Gaming Hub</title>
     <link rel="icon" type="image/png" href="assets/favicon.png" />
     <link rel="apple-touch-icon" href="assets/logo.png" />
-    <link rel="stylesheet" href="style.css?v=3" />
+    <link rel="stylesheet" href="style.css?v=4" />
     <script>
-      // Apply saved theme immediately to prevent flash
+      // Apply saved theme immediately to prevent flash & preload active LCP hero banner
       ;(function () {
         const savedTheme = localStorage.getItem('theme') || 'dark'
         if (savedTheme === 'light') {
           document.documentElement.setAttribute('data-theme', 'light')
         }
+        const preload = document.createElement('link')
+        preload.rel = 'preload'
+        preload.as = 'image'
+        preload.setAttribute('fetchpriority', 'high')
+        preload.href = savedTheme === 'light' ? 'assets/hero-banner-light.webp' : 'assets/hero-banner-dark.webp'
+        document.head.appendChild(preload)
       })()
     </script>
   </head>
@@ -84,13 +90,18 @@
             <img
               id="hero-banner-img"
               class="hero-img"
-              src=""
+              src="assets/hero-banner-dark.webp"
               alt="Phantom Arcade Gaming Banner"
               width="1024"
               height="576"
               decoding="async"
               fetchpriority="high"
             />
+            <script>
+              if (document.documentElement.getAttribute('data-theme') === 'light') {
+                document.getElementById('hero-banner-img').src = 'assets/hero-banner-light.webp'
+              }
+            </script>
             <div class="hero-skeleton" aria-hidden="true">
               <div class="skeleton-glow"></div>
               <span class="skeleton-label">HERO BANNER IMAGE</span>
@@ -125,7 +136,7 @@
       </footer>
     </div>
 
-    <script src="apps.js?v=3"></script>
-    <script src="main.js?v=3"></script>
+    <script src="apps.js?v=4" defer></script>
+    <script src="main.js?v=4" defer></script>
   </body>
 </html>

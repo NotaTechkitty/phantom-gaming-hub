@@ -12,6 +12,20 @@ function initThemeToggle() {
   const toggleBtn = document.getElementById("theme-toggle");
   if (!toggleBtn) return;
 
+  let alternatePreloaded = false;
+  const preloadAlternateBanner = () => {
+    if (alternatePreloaded) return;
+    alternatePreloaded = true;
+    const altTheme = getCurrentTheme() === "light" ? "dark" : "light";
+    const altSrc = getHeroBannerSrc(altTheme);
+    if (altSrc) {
+      const preload = new Image();
+      preload.src = altSrc;
+    }
+  };
+  toggleBtn.addEventListener("pointerenter", preloadAlternateBanner, { once: true });
+  toggleBtn.addEventListener("focus", preloadAlternateBanner, { once: true });
+
   toggleBtn.addEventListener("click", () => {
     const isLight = getCurrentTheme() === "light";
     if (isLight) {
@@ -64,14 +78,8 @@ function initHeroBanner() {
     heroImg.classList.remove("is-loaded");
   });
 
-  // Preload alternate theme banner for instant Dark/Light switching
-  if (typeof HERO_BANNER_IMAGES === "object" && HERO_BANNER_IMAGES !== null) {
-    Object.values(HERO_BANNER_IMAGES).forEach((url) => {
-      if (typeof url === "string" && url.trim() !== "") {
-        const preload = new Image();
-        preload.src = url.trim();
-      }
-    });
+  if (heroImg.complete && heroImg.naturalWidth > 0) {
+    heroImg.classList.add("is-loaded");
   }
 
   updateHeroBanner();
@@ -96,6 +104,8 @@ function renderAppsGrid() {
     img.className = "app-card-img";
     img.src = app.banner;
     img.alt = app.title;
+    img.width = 640;
+    img.height = 360;
     img.loading = "lazy";
     img.decoding = "async";
     media.appendChild(img);

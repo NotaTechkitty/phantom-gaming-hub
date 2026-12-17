@@ -414,6 +414,9 @@ body {
   border-radius: 16px;
   overflow: hidden;
   box-shadow: var(--card-shadow);
+  contain: layout style;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 360px;
   transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease, background-color 0.22s ease;
 }
 
@@ -494,7 +497,7 @@ body {
   content: "";
   position: absolute;
   top: 0;
-  left: -120%;
+  left: 0;
   width: 65%;
   height: 100%;
   background: linear-gradient(
@@ -503,8 +506,8 @@ body {
     rgba(255, 255, 255, 0.28) 50%,
     transparent 100%
   );
-  transform: skewX(-20deg);
-  transition: left 0.52s ease;
+  transform: translateX(-160%) skewX(-20deg);
+  transition: transform 0.52s ease;
   pointer-events: none;
 }
 
@@ -543,7 +546,7 @@ body {
 }
 
 .app-card:hover .app-card-cta::after {
-  left: 140%;
+  transform: translateX(280%) skewX(-20deg);
 }
 
 .app-card:hover .app-card-cta .cta-icon {
@@ -632,5 +635,21 @@ body {
   .apps-grid {
     grid-template-columns: 1fr;
     gap: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-glow {
+    animation: none;
+  }
+
+  .theme-toggle,
+  .btn,
+  .app-card,
+  .app-card-cta,
+  .app-card-cta::after,
+  .app-card-cta .cta-icon,
+  .app-card-cta .cta-arrow {
+    transition: none;
   }
 }
