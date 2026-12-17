@@ -121,7 +121,7 @@ const BotRenderer = (function () {
   // Map Tier Presets (Small / Medium / Large)
   let currentMapProfile = {
     size: "medium",
-    label: "MAP VỪA",
+    label: "MEDIUM MAP",
     laneCount: 6,
     botRadiusDesktop: 13,
     botRadiusMobile: 11,

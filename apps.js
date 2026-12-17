@@ -1,11 +1,11 @@
-// Cấu hình ảnh Hero Banner theo từng giao diện (Dark / Light Mode)
-// Để trống "" nếu muốn hiển thị skeleton tạm thời
+// Hero banner image paths per theme (Dark / Light Mode)
+// Leave empty "" to display the temporary skeleton placeholder
 const HERO_BANNER_IMAGES = {
   dark: "assets/hero-banner-dark.webp",
   light: "assets/hero-banner-light.webp"
 };
 
-// Helper tạo placeholder SVG gradient gọn nhẹ cho từng thẻ game
+// Lightweight SVG gradient placeholder helper for game cards
 function createPlaceholderBanner(label, colorStart, colorEnd) {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360">
     <defs>
@@ -22,54 +22,61 @@ function createPlaceholderBanner(label, colorStart, colorEnd) {
   return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;
 }
 
-// Danh sách ứng dụng hiển thị trên Gaming Hub
+// Featured apps catalog displayed on the Gaming Hub
 const APPS = [
   {
     id: "bot-racing",
     title: "BOT RACING ARENA",
-    description: "Đua 2–200 bot ngẫu nhiên thời gian thực với Boost ⚡, Vấp ngã 💫 và kịch tính lật kèo sát vạch đích.",
+    description: "🏁 Pick your number, hit START, and watch the race — decide the winner! ⚡🏆",
+    ctaLabel: "PLAY NOW",
     banner: "assets/bot-racing-banner.webp",
     url: "games/bot-racing/index.html"
   },
   {
     id: "duck-race-arena",
     title: "DUCK RACE ARENA",
-    description: "Mô phỏng cuộc đua 80 chú vịt hỗn loạn với cấu hình ngẫu nhiên tùy chỉnh. Chơi ngay lập tức.",
+    description: "🦆 Chaotic 80-duck race simulator with custom randomizer presets. Jump in and race instantly!",
+    ctaLabel: "PLAY NOW",
     banner: createPlaceholderBanner("DUCK RACE ARENA", "#0284C7", "#6366F1"),
     url: "#duck-race-arena"
   },
   {
     id: "neon-speedway",
     title: "NEON SPEEDWAY",
-    description: "Đua xe arcade retro tốc độ cao. Tùy chỉnh tốc độ, bot và bảng xếp hạng trực tiếp.",
+    description: "🏎️ High-speed retro arcade racer. Tune speeds, rival bots, and live leaderboards.",
+    ctaLabel: "PLAY NOW",
     banner: createPlaceholderBanner("NEON SPEEDWAY", "#00B4D8", "#9333EA"),
     url: "#neon-speedway"
   },
   {
     id: "space-chaser",
     title: "SPACE CHASER",
-    description: "Vòng lặp sinh tồn không gian nhịp độ nhanh. Nâng cấp tàu và các mô-đun tăng sức mạnh.",
+    description: "🚀 Fast-paced cosmic survival loop. Upgrade your starship and unlock turbo power-ups.",
+    ctaLabel: "PLAY NOW",
     banner: createPlaceholderBanner("SPACE CHASER", "#1E293B", "#7C3AED"),
     url: "#space-chaser"
   },
   {
     id: "chibi-dash",
     title: "CHIBI DASH",
-    description: "Trình mô phỏng chạy vượt chướng ngại vật nhiều người chơi. Đổi sprite nhân vật dễ dàng.",
+    description: "🏃 Multiplayer obstacle dash simulator. Swap character sprites effortlessly on the fly.",
+    ctaLabel: "PLAY NOW",
     banner: createPlaceholderBanner("CHIBI DASH", "#0EA5E9", "#10B981"),
     url: "#chibi-dash"
   },
   {
     id: "cyber-spin",
     title: "CYBER SPIN",
-    description: "Vòng quay may mắn tương tác với kết quả ngẫu nhiên sống động. Phù hợp cho sự kiện cộng đồng.",
+    description: "🎡 Interactive neon lucky wheel with lively random drops. Built for community events.",
+    ctaLabel: "PLAY NOW",
     banner: createPlaceholderBanner("CYBER SPIN", "#4F46E5", "#EC4899"),
     url: "#cyber-spin"
   },
   {
     id: "pixel-brawl",
     title: "PIXEL BRAWL",
-    description: "Vòng lặp mô phỏng chiến đấu 2D tự động. Tùy chỉnh chỉ số đấu sĩ và giao tranh nhanh.",
+    description: "⚔️ Automated 2D pixel battle simulator. Tune fighter stats and watch rapid-fire showdowns.",
+    ctaLabel: "PLAY NOW",
     banner: createPlaceholderBanner("PIXEL BRAWL", "#D97706", "#7C2D12"),
     url: "#pixel-brawl"
   }

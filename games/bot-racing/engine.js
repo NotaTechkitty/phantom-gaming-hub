@@ -12,8 +12,8 @@
   const MAP_TIERS = {
     small: {
       size: "small",
-      label: "MAP NHỎ",
-      rangeText: "2–30 bot",
+      label: "SMALL MAP",
+      rangeText: "2–30 bots",
       minTrack: 2400,
       maxTrack: 3000,
       trackPerSec: 32,
@@ -26,8 +26,8 @@
     },
     medium: {
       size: "medium",
-      label: "MAP VỪA",
-      rangeText: "31–100 bot",
+      label: "MEDIUM MAP",
+      rangeText: "31–100 bots",
       minTrack: 3400,
       maxTrack: 4200,
       trackPerSec: 42,
@@ -40,8 +40,8 @@
     },
     large: {
       size: "large",
-      label: "MAP LỚN",
-      rangeText: "101–200 bot",
+      label: "LARGE MAP",
+      rangeText: "101–200 bots",
       minTrack: 4600,
       maxTrack: 5800,
       trackPerSec: 54,
@@ -229,7 +229,7 @@
       const removeBtn = document.createElement("button");
       removeBtn.type = "button";
       removeBtn.textContent = "✕";
-      removeBtn.title = `Khôi phục ${idText}`;
+      removeBtn.title = `Restore ${idText}`;
       removeBtn.addEventListener("click", () => {
         excludedList.splice(idx, 1);
         syncExcludeUI(true);
@@ -285,17 +285,17 @@
     const activeCount = activeNames.length;
     const mapProfile = getMapProfileForCount(Math.max(2, activeCount));
 
-    setupRoundInfo.textContent = `🏁 Vòng ${state.round}`;
+    setupRoundInfo.textContent = `🏁 Round ${state.round}`;
     setupMapInfo.textContent = `🗺 ${mapProfile.label} (${mapProfile.rangeText})`;
 
     if (activeCount < 2) {
-      setupActivePreview.textContent = `⚠️ Chỉ còn ${activeCount}/${fullCount} bot (cần tối thiểu 2 bot để đua)`;
+      setupActivePreview.textContent = `⚠️ Only ${activeCount}/${fullCount} bots left (minimum 2 bots required)`;
       setupActivePreview.style.color = "#F43F5E";
     } else {
       setupActivePreview.textContent =
         excludedCount > 0
-          ? `${activeCount}/${fullCount} bot tham gia (đã loại ${excludedCount})`
-          : `${activeCount} bot tham gia`;
+          ? `${activeCount}/${fullCount} bots racing (${excludedCount} excluded)`
+          : `${activeCount} bots racing`;
       setupActivePreview.style.color = "";
     }
 
@@ -498,7 +498,7 @@
     state.phase = "running";
     hudUpdateAccumulator = 0;
     pushTicker(
-      `🏁 Vòng ${state.round} (${state.mapProfile.label}): ${state.bots.length} bot tranh Top ${state.topK}!`,
+      `🏁 Round ${state.round} (${state.mapProfile.label}): ${state.bots.length} bots racing for Top ${state.topK}!`,
       "finish"
     );
     startLoop();
@@ -546,21 +546,21 @@
     const nextMap = getMapProfileForCount(Math.max(2, remaining));
 
     if (remaining < 2) {
-      resultNextHint.textContent = `⚠️ Còn ${remaining} bot (không đủ 2 bot). Bỏ chọn bớt hoặc chỉnh lại ID trong Thiết lập.`;
+      resultNextHint.textContent = `⚠️ Only ${remaining} bots left (minimum 2 required). Uncheck some or edit IDs in Setup.`;
       resultNextHint.style.color = "#F43F5E";
-      btnResultReplay.textContent = "⚙ Mở Thiết lập";
+      btnResultReplay.textContent = "⚙ Open Setup";
     } else {
-      resultNextHint.textContent = `Vòng ${state.round + 1}: dự kiến ${remaining} bot • Tự chọn ${nextMap.label} (${nextMap.rangeText})`;
+      resultNextHint.textContent = `Round ${state.round + 1}: ${remaining} bots queued • Auto ${nextMap.label} (${nextMap.rangeText})`;
       resultNextHint.style.color = "";
-      btnResultReplay.textContent = `🔥 Đua vòng ${state.round + 1}`;
+      btnResultReplay.textContent = `🔥 Race Round ${state.round + 1}`;
     }
   }
 
   function showResultModal() {
     const winners = state.finishedBots.slice(0, state.topK);
-    resultBadge.textContent = `🏁 VÒNG ${state.round} HOÀN TẤT • ${state.mapProfile.label}`;
-    resultTitle.textContent = `BẢNG VINH DANH TOP ${winners.length}`;
-    resultSummary.textContent = `Tham gia: ${state.bots.length} bot • ${state.dnfCount} DNF • Thời gian: ${state.elapsedTime.toFixed(2)}s`;
+    resultBadge.textContent = `🏁 ROUND ${state.round} COMPLETE • ${state.mapProfile.label}`;
+    resultTitle.textContent = `TOP ${winners.length} PODIUM`;
+    resultSummary.textContent = `Racers: ${state.bots.length} bots • ${state.dnfCount} DNF • Time: ${state.elapsedTime.toFixed(2)}s`;
 
     resultList.innerHTML = "";
     const fragment = document.createDocumentFragment();
@@ -674,7 +674,7 @@
           bot.boostMultiplier = randRange(1.6, 1.8);
           bot.eventCooldown = randRange(2.2, 3.6);
           if (bot.rank <= 10 || Math.random() < 0.25) {
-            pushTicker(`⚡ ${bot.name} bứt tốc thần tốc!`, "boost");
+            pushTicker(`⚡ ${bot.name} hits turbo boost!`, "boost");
           }
         } else if (roll < (boostRate + stunRate) * simDt) {
           bot.stunTimer = 1.0;
@@ -684,7 +684,7 @@
           bot.boostMultiplier = 1;
           bot.eventCooldown = randRange(2.4, 3.8);
           if (bot.rank <= 8 || Math.random() < 0.2) {
-            pushTicker(`💫 ${bot.name} vấp ngã, choáng 1s!`, "stun");
+            pushTicker(`💫 ${bot.name} tripped, stunned 1s!`, "stun");
           }
           continue;
         } else if (
@@ -700,7 +700,7 @@
           state.dnfCount += 1;
           aliveCount -= 1;
           if (bot.rank <= 12 || Math.random() < 0.35) {
-            pushTicker(`🪨 ${bot.name} bị ném đá mất lượt!`, "dnf");
+            pushTicker(`🪨 ${bot.name} got knocked out (DNF)!`, "dnf");
           }
           continue;
         }
@@ -722,7 +722,7 @@
 
         if (state.finishedBots.length <= state.topK) {
           pushTicker(
-            `🏁 #${state.finishedBots.length} ${bot.name} cán đích (${bot.finishTime.toFixed(2)}s)!`,
+            `🏁 #${state.finishedBots.length} ${bot.name} crossed the finish line (${bot.finishTime.toFixed(2)}s)!`,
             "finish"
           );
         }
@@ -858,19 +858,19 @@
           }
         }
       } catch (err) {
-        importStatus.textContent = "Lỗi đọc file! Vui lòng kiểm tra định dạng JSON/CSV.";
+        importStatus.textContent = "Failed to read file! Please check the JSON/CSV format.";
         return;
       }
 
       parsed = parsed.slice(0, 200);
       if (parsed.length < 2) {
-        importStatus.textContent = "File cần có tối thiểu 2 bot hợp lệ.";
+        importStatus.textContent = "File must contain at least 2 valid bots.";
         return;
       }
 
       importedNames = parsed;
       inputBotCount.value = String(parsed.length);
-      importStatus.textContent = `Đã nạp ${parsed.length} bot từ "${file.name}".`;
+      importStatus.textContent = `Loaded ${parsed.length} bots from "${file.name}".`;
       updateSetupPreview();
       if (state.phase === "idle") prepareRace();
     };
@@ -965,7 +965,7 @@
 
   inputManualList.addEventListener("input", () => {
     const manual = parseManualNames();
-    manualCountHint.textContent = `${manual.length} dòng hợp lệ (tự động cập nhật tổng số bot)`;
+    manualCountHint.textContent = `${manual.length} valid lines (auto-updates total bot count)`;
     if (idMode === "manual" && manual.length >= 2) {
       inputBotCount.value = String(manual.length);
     }
@@ -1000,8 +1000,8 @@
     inputPrefix.value = "#";
     inputTopK.value = "3";
     inputManualList.value = "";
-    manualCountHint.textContent = "0 dòng hợp lệ (tự động cập nhật tổng số bot)";
-    importStatus.textContent = "Chưa nạp file nào (hỗ trợ mảng JSON hoặc cột CSV).";
+    manualCountHint.textContent = "0 valid lines (auto-updates total bot count)";
+    importStatus.textContent = "No file loaded yet (supports JSON array or CSV column).";
     modeTabs.forEach((t) => t.classList.toggle("is-active", t.dataset.mode === "auto"));
     modePanes.forEach((p) => p.classList.toggle("is-active", p.dataset.pane === "auto"));
     syncExcludeUI(true);

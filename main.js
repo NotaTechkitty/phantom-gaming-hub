@@ -64,7 +64,7 @@ function initHeroBanner() {
     heroImg.classList.remove("is-loaded");
   });
 
-  // Preload ảnh theme còn lại để chuyển đổi Dark/Light mượt tức thì
+  // Preload alternate theme banner for instant Dark/Light switching
   if (typeof HERO_BANNER_IMAGES === "object" && HERO_BANNER_IMAGES !== null) {
     Object.values(HERO_BANNER_IMAGES).forEach((url) => {
       if (typeof url === "string" && url.trim() !== "") {
@@ -111,8 +111,34 @@ function renderAppsGrid() {
     desc.className = "app-card-desc";
     desc.textContent = app.description;
 
+    const footer = document.createElement("div");
+    footer.className = "app-card-footer";
+
+    const cta = document.createElement("span");
+    cta.className = "app-card-cta";
+
+    const ctaIcon = document.createElement("span");
+    ctaIcon.className = "cta-icon";
+    ctaIcon.setAttribute("aria-hidden", "true");
+    ctaIcon.textContent = "▶";
+
+    const ctaLabel = document.createElement("span");
+    ctaLabel.className = "cta-label";
+    ctaLabel.textContent = app.ctaLabel || "PLAY NOW";
+
+    const ctaArrow = document.createElement("span");
+    ctaArrow.className = "cta-arrow";
+    ctaArrow.setAttribute("aria-hidden", "true");
+    ctaArrow.textContent = "→";
+
+    cta.appendChild(ctaIcon);
+    cta.appendChild(ctaLabel);
+    cta.appendChild(ctaArrow);
+    footer.appendChild(cta);
+
     body.appendChild(title);
     body.appendChild(desc);
+    body.appendChild(footer);
 
     card.appendChild(media);
     card.appendChild(body);

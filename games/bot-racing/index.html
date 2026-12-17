@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="vi">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -12,7 +12,7 @@
     <!-- Top Header -->
     <header class="game-header">
       <div class="header-left">
-        <a href="../../index.html" class="back-btn" aria-label="Quay lại Gaming Hub" title="Quay lại Gaming Hub">
+        <a href="../../index.html" class="back-btn" aria-label="Back to Gaming Hub" title="Back to Gaming Hub">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M19 12H5M12 19l-7-7 7-7" />
           </svg>
@@ -25,14 +25,14 @@
       </div>
 
       <div class="header-actions">
-        <button id="btn-toggle-setup" class="btn btn-ghost" type="button" aria-label="Mở bảng thiết lập" title="Thiết lập">
-          <span class="btn-icon">⚙</span><span class="btn-text">Thiết lập</span>
+        <button id="btn-toggle-setup" class="btn btn-ghost" type="button" aria-label="Open race setup" title="Setup">
+          <span class="btn-icon">⚙</span><span class="btn-text">Setup</span>
         </button>
-        <button id="btn-header-start" class="btn btn-primary" type="button" aria-label="Bắt đầu đua" title="Bắt đầu đua">
-          <span class="btn-icon">▶</span><span class="btn-text">Bắt đầu</span>
+        <button id="btn-header-start" class="btn btn-primary" type="button" aria-label="Start race" title="Start Race">
+          <span class="btn-icon">▶</span><span class="btn-text">Start</span>
         </button>
-        <button id="btn-header-reset" class="btn btn-secondary" type="button" aria-label="Chơi lại" title="Chơi lại">
-          <span class="btn-icon">↻</span><span class="btn-text">Chơi lại</span>
+        <button id="btn-header-reset" class="btn btn-secondary" type="button" aria-label="Restart race" title="Reset">
+          <span class="btn-icon">↻</span><span class="btn-text">Reset</span>
         </button>
       </div>
     </header>
@@ -54,7 +54,7 @@
           <div class="hud-progress-wrap">
             <div class="hud-progress-meta">
               <span id="hud-leader-name">TOP 1: —</span>
-              <span id="hud-map-badge" class="hud-map-badge">MAP VỪA</span>
+              <span id="hud-map-badge" class="hud-map-badge">MEDIUM MAP</span>
               <span id="hud-leader-pct">0%</span>
             </div>
             <div class="hud-progress-track">
@@ -70,12 +70,12 @@
         </div>
 
         <!-- HUD: Live Top 5 (collapsible on small screens) -->
-        <aside id="hud-leaderboard" class="hud-leaderboard" aria-label="Bảng xếp hạng Top 5 trực tiếp">
+        <aside id="hud-leaderboard" class="hud-leaderboard" aria-label="Live Top 5 Leaderboard">
           <div class="lb-header">
             <span>LIVE TOP 5</span>
             <div class="lb-header-right">
               <span id="lb-win-rule" class="lb-rule">WIN: TOP 3</span>
-              <button id="btn-toggle-lb" class="lb-toggle-btn" type="button" aria-label="Thu gọn bảng xếp hạng" title="Thu gọn / Mở rộng">▾</button>
+              <button id="btn-toggle-lb" class="lb-toggle-btn" type="button" aria-label="Toggle leaderboard" title="Collapse / Expand">▾</button>
             </div>
           </div>
           <ol id="lb-list" class="lb-list"></ol>
@@ -85,45 +85,45 @@
         <div id="event-ticker" class="event-ticker" aria-live="polite"></div>
 
         <!-- Setup Panel Overlay -->
-        <section id="setup-panel" class="setup-panel" aria-label="Thiết lập cuộc đua">
+        <section id="setup-panel" class="setup-panel" aria-label="Race Setup">
           <div class="setup-card">
             <div class="setup-header">
               <div>
-                <h2>Thiết lập Đường đua</h2>
-                <p>Mọi tốc độ và sự kiện được random trực tiếp theo thời gian thực.</p>
+                <h2>Race Setup</h2>
+                <p>All speeds and race events are randomized live in real time.</p>
               </div>
-              <button id="btn-close-setup" class="icon-btn" type="button" aria-label="Đóng bảng thiết lập" title="Thu gọn">✕</button>
+              <button id="btn-close-setup" class="icon-btn" type="button" aria-label="Close setup panel" title="Close">✕</button>
             </div>
 
             <div class="setup-body">
               <!-- Row 1: Bot Count & Race Duration -->
               <div class="form-row two-col">
                 <div class="form-group">
-                  <label for="input-bot-count">Số lượng Bot (2 – 200)</label>
+                  <label for="input-bot-count">Bot Count (2 – 200)</label>
                   <input id="input-bot-count" type="number" inputmode="numeric" min="2" max="200" value="80" />
                 </div>
 
                 <div class="form-group">
-                  <label for="input-duration">Thời gian mục tiêu T (tối thiểu 10s)</label>
+                  <label for="input-duration">Target Duration T (min 10s)</label>
                   <input id="input-duration" type="number" inputmode="numeric" min="10" max="180" value="20" />
                 </div>
               </div>
 
               <!-- Row 2: Bot ID / Name Mode -->
               <div class="form-group">
-                <label>Cách tạo ID / Tên Bot</label>
+                <label>Bot ID / Name Mode</label>
                 <div class="mode-tabs" role="tablist">
-                  <button type="button" class="mode-tab is-active" data-mode="auto">1. Tự động</button>
-                  <button type="button" class="mode-tab" data-mode="manual">2. Thủ công</button>
+                  <button type="button" class="mode-tab is-active" data-mode="auto">1. Auto</button>
+                  <button type="button" class="mode-tab" data-mode="manual">2. Manual</button>
                   <button type="button" class="mode-tab" data-mode="import">3. JSON / CSV</button>
                 </div>
 
                 <!-- Mode 1: Auto -->
                 <div class="mode-pane is-active" data-pane="auto">
                   <div class="inline-field">
-                    <label for="input-prefix">Tiền tố:</label>
-                    <input id="input-prefix" type="text" maxlength="10" value="#" placeholder="VD: #, Bot-..." />
-                    <span class="hint-text">VD: <code id="prefix-preview">#01, #02 ... #80</code></span>
+                    <label for="input-prefix">Prefix:</label>
+                    <input id="input-prefix" type="text" maxlength="10" value="#" placeholder="e.g. #, Bot-..." />
+                    <span class="hint-text">e.g. <code id="prefix-preview">#01, #02 ... #80</code></span>
                   </div>
                 </div>
 
@@ -132,10 +132,10 @@
                   <textarea
                     id="input-manual-list"
                     rows="4"
-                    placeholder="Dán danh sách tên hoặc ID (mỗi dòng 1 bot)&#10;VD:&#10;Phantom 01&#10;Neon Cat&#10;Turbo Duck"
+                    placeholder="Paste bot names or IDs (one per line)&#10;e.g.&#10;Phantom 01&#10;Neon Cat&#10;Turbo Duck"
                   ></textarea>
                   <div class="pane-footer">
-                    <span id="manual-count-hint" class="hint-text">0 dòng hợp lệ (tự động cập nhật tổng số bot)</span>
+                    <span id="manual-count-hint" class="hint-text">0 valid lines (auto-updates total bot count)</span>
                   </div>
                 </div>
 
@@ -143,21 +143,21 @@
                 <div class="mode-pane" data-pane="import">
                   <div class="file-drop-box">
                     <input id="input-file-import" type="file" accept=".json,.csv,.txt" />
-                    <label for="input-file-import" class="file-btn">📂 Chọn file .JSON hoặc .CSV</label>
-                    <span id="import-status" class="hint-text">Chưa nạp file nào (hỗ trợ mảng JSON hoặc cột CSV).</span>
+                    <label for="input-file-import" class="file-btn">📂 Choose .JSON or .CSV file</label>
+                    <span id="import-status" class="hint-text">No file loaded yet (supports JSON array or CSV column).</span>
                   </div>
                 </div>
               </div>
 
               <!-- Row 3: Winner Count K -->
               <div class="form-group">
-                <label for="input-top-k">Luật thắng (Số người thắng Top K)</label>
+                <label for="input-top-k">Win Rule (Top K Winners)</label>
                 <div class="win-rule-controls">
                   <button type="button" class="preset-btn" data-k="1">Top 1</button>
                   <button type="button" class="preset-btn is-active" data-k="3">Top 3</button>
                   <button type="button" class="preset-btn" data-k="5">Top 5</button>
                   <div class="custom-k-wrap">
-                    <span>Tùy nhập K:</span>
+                    <span>Custom K:</span>
                     <input id="input-top-k" type="number" inputmode="numeric" min="1" max="200" value="3" />
                   </div>
                 </div>
@@ -166,42 +166,42 @@
               <!-- Row 4: Auto Map Size Info & Multi-round Bot Exclusion -->
               <div class="form-group">
                 <div class="label-row">
-                  <label for="input-exclude-ids">Loại trừ Bot theo ID / Tên (tùy chọn — đua nhiều vòng)</label>
-                  <button id="btn-clear-excludes" class="link-btn" type="button">Xóa danh sách loại</button>
+                  <label for="input-exclude-ids">Exclude Bots by ID / Name (optional — multi-round)</label>
+                  <button id="btn-clear-excludes" class="link-btn" type="button">Clear excluded</button>
                 </div>
                 <input
                   id="input-exclude-ids"
                   type="text"
-                  placeholder="Nhập ID/Tên cần loại cách nhau bằng dấu phẩy (VD: #01, #07, #14)"
+                  placeholder="Enter IDs/Names separated by commas (e.g. #01, #07, #14)"
                 />
                 <div id="exclude-chips" class="exclude-chips"></div>
                 <div class="map-status-bar">
-                  <span id="setup-round-info" class="map-pill">🏁 Vòng 1</span>
-                  <span id="setup-map-info" class="map-pill map-pill-accent">🗺 Map Vừa (31–100 bot)</span>
-                  <span id="setup-active-preview" class="hint-text">80 bot tham gia</span>
+                  <span id="setup-round-info" class="map-pill">🏁 Round 1</span>
+                  <span id="setup-map-info" class="map-pill map-pill-accent">🗺 Medium Map (31–100 bots)</span>
+                  <span id="setup-active-preview" class="hint-text">80 bots racing</span>
                 </div>
               </div>
 
               <!-- Legend -->
               <div class="event-legend">
-                <span><strong>⚡ Boost:</strong> +60–80% tốc độ</span>
-                <span><strong>💫 Stun:</strong> Choáng 1.0s</span>
-                <span><strong>🪨 DNF:</strong> Ném đá mất lượt</span>
+                <span><strong>⚡ Boost:</strong> +60–80% speed</span>
+                <span><strong>💫 Stun:</strong> Stunned 1.0s</span>
+                <span><strong>🪨 DNF:</strong> Knocked out</span>
               </div>
             </div>
 
             <div class="setup-footer">
-              <button id="btn-setup-reset" class="btn btn-secondary" type="button">↻ Mặc định</button>
-              <button id="btn-setup-start" class="btn btn-primary btn-lg" type="button">🚀 BẮT ĐẦU ĐUA</button>
+              <button id="btn-setup-reset" class="btn btn-secondary" type="button">↻ Defaults</button>
+              <button id="btn-setup-start" class="btn btn-primary btn-lg" type="button">🚀 START RACE</button>
             </div>
           </div>
         </section>
 
         <!-- Result Modal -->
-        <section id="result-modal" class="result-modal is-hidden" aria-label="Kết quả cuộc đua">
+        <section id="result-modal" class="result-modal is-hidden" aria-label="Race Results">
           <div class="result-card">
-            <div id="result-badge" class="result-badge">🏁 VÒNG 1 HOÀN TẤT</div>
-            <h2 id="result-title">BẢNG VINH DANH TOP 3</h2>
+            <div id="result-badge" class="result-badge">🏁 ROUND 1 COMPLETE</div>
+            <h2 id="result-title">TOP 3 PODIUM</h2>
             <p id="result-summary" class="result-summary"></p>
 
             <ol id="result-list" class="result-list"></ol>
@@ -210,15 +210,15 @@
             <div class="next-round-box">
               <label class="exclude-toggle-row">
                 <input id="chk-exclude-winners" type="checkbox" />
-                <span>Loại các bot đã chọn khỏi vòng tiếp theo (tùy chọn)</span>
+                <span>Exclude selected bots from next round (optional)</span>
               </label>
               <div id="result-exclude-picks" class="result-exclude-picks"></div>
               <p id="result-next-hint" class="hint-text"></p>
             </div>
 
             <div class="result-actions">
-              <button id="btn-result-setup" class="btn btn-secondary" type="button">⚙ Thiết lập / Chỉnh ID</button>
-              <button id="btn-result-replay" class="btn btn-primary btn-lg" type="button">🔥 Đua vòng tiếp theo</button>
+              <button id="btn-result-setup" class="btn btn-secondary" type="button">⚙ Setup / Edit IDs</button>
+              <button id="btn-result-replay" class="btn btn-primary btn-lg" type="button">🔥 Race Next Round</button>
             </div>
           </div>
         </section>
@@ -226,7 +226,7 @@
     </main>
   </div>
 
-  <script src="renderer.js?v=4"></script>
-  <script src="engine.js?v=3"></script>
+  <script src="renderer.js?v=5"></script>
+  <script src="engine.js?v=4"></script>
 </body>
 </html>

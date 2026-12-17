@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="vi">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>PHANTOM ARCADE — The Ultimate Gaming Hub</title>
     <link rel="icon" type="image/png" href="assets/favicon.png" />
     <link rel="apple-touch-icon" href="assets/logo.png" />
-    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="style.css?v=3" />
     <script>
       // Apply saved theme immediately to prevent flash
       ;(function () {
@@ -33,8 +33,8 @@
             id="theme-toggle"
             class="theme-toggle"
             type="button"
-            aria-label="Chuyển đổi giao diện Sáng / Tối"
-            title="Chuyển đổi giao diện Sáng / Tối"
+            aria-label="Toggle Light / Dark theme"
+            title="Toggle Light / Dark theme"
           >
             <!-- Sun Icon (shown in Dark Mode to switch to Light) -->
             <svg
@@ -69,18 +69,18 @@
 
       <main class="container">
         <!-- Hero Banner -->
-        <section class="hero-banner" aria-label="Giới thiệu Gaming Hub">
+        <section class="hero-banner" aria-label="Gaming Hub Overview">
           <div class="hero-content">
             <span class="hero-badge">PHANTOM ARCADE ENGINE</span>
             <h1 class="hero-title">THE ULTIMATE GAMING HUB</h1>
             <p class="hero-desc">Gaming and Chilling.</p>
             <div class="hero-actions">
-              <a href="#featured-apps" class="btn btn-primary">KHÁM PHÁ</a>
+              <a href="#featured-apps" class="btn btn-primary">EXPLORE GAMES</a>
             </div>
           </div>
 
           <div class="hero-media">
-            <!-- Thay src bên dưới bằng đường dẫn ảnh banner thực tế khi sẵn sàng -->
+            <!-- Hero banner image dynamically swapped by main.js for Dark / Light mode -->
             <img
               id="hero-banner-img"
               class="hero-img"
@@ -104,7 +104,7 @@
             <span class="section-kicker">READY TO RUN</span>
             <h2 class="section-title">FEATURED MINI-GAMES &amp; APPS</h2>
             <p class="section-subtitle">
-              Chọn một trò chơi hoặc ứng dụng mô phỏng để bắt đầu ngay
+              Choose a mini-game or simulation and jump straight into the action
             </p>
           </div>
 
@@ -125,7 +125,7 @@
       </footer>
     </div>
 
-    <script src="apps.js?v=2"></script>
-    <script src="main.js?v=2"></script>
+    <script src="apps.js?v=3"></script>
+    <script src="main.js?v=3"></script>
   </body>
 </html>
