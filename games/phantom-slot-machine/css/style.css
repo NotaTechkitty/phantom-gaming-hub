@@ -866,5 +866,16 @@ textarea {
     max-width: calc(100vw - 80px);
     left: 14px;
     transform: none;
+    padding: 5px 12px;
+    gap: 8px;
+  }
+
+  .history-label {
+    font-size: 0.64rem;
+  }
+
+  .settings-btn {
+    gap: 6px;
+    padding: 0 10px;
   }
 }

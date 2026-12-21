@@ -157,10 +157,16 @@
     reelsWindow.style.width = `${REELS_BOX.w * scale}px`;
     reelsWindow.style.height = `${REELS_BOX.h * scale}px`;
 
-    settingsBtn.style.left = `${ox + SETTINGS_BOX.x * scale}px`;
-    settingsBtn.style.top = `${oy + SETTINGS_BOX.y * scale}px`;
-    settingsBtn.style.width = `${SETTINGS_BOX.w * scale}px`;
-    settingsBtn.style.height = `${SETTINGS_BOX.h * scale}px`;
+    const rawBtnW = SETTINGS_BOX.w * scale;
+    const rawBtnH = SETTINGS_BOX.h * scale;
+    const btnW = Math.max(114, rawBtnW);
+    const btnH = Math.max(36, rawBtnH);
+    const btnCx = ox + (SETTINGS_BOX.x + SETTINGS_BOX.w * 0.5) * scale;
+    const btnCy = oy + (SETTINGS_BOX.y + SETTINGS_BOX.h * 0.5) * scale;
+    settingsBtn.style.left = `${btnCx - btnW * 0.5}px`;
+    settingsBtn.style.top = `${btnCy - btnH * 0.5}px`;
+    settingsBtn.style.width = `${btnW}px`;
+    settingsBtn.style.height = `${btnH}px`;
     settingsBtn.style.fontSize = `${Math.max(11, Math.round(16 * scale))}px`;
 
     leverCanvas.style.left = `${ox + LEVER_BOX.x * scale}px`;

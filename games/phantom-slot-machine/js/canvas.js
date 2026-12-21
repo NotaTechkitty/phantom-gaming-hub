@@ -204,9 +204,17 @@
       if (!force && this.lastStageKey === stageKey) return;
       this.lastStageKey = stageKey;
 
-      const scale = Math.min(vw / LOGICAL_W, vh / LOGICAL_H);
-      const ox = (vw - LOGICAL_W * scale) / 2;
-      const oy = (vh - LOGICAL_H * scale) / 2;
+      // On narrow portrait viewports, frame tightly around the cabinet + lever (x: 242..1252, center ~746)
+      const isPortraitMobile = vw <= 640 && vh > vw;
+      const scale = isPortraitMobile
+        ? Math.min(vw / 1010, Math.max(200, vh - 64) / LOGICAL_H)
+        : Math.min(vw / LOGICAL_W, vh / LOGICAL_H);
+      const ox = isPortraitMobile
+        ? vw / 2 - 746 * scale
+        : (vw - LOGICAL_W * scale) / 2;
+      const oy = isPortraitMobile
+        ? Math.max(4, (vh - 54 - LOGICAL_H * scale) / 2)
+        : (vh - LOGICAL_H * scale) / 2;
       this.layout = { scale, ox, oy, dpr };
 
       const ctx = this.bgCtx;

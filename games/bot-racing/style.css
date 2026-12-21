@@ -1088,14 +1088,33 @@ textarea {
     top: auto;
     bottom: 8px;
     right: 8px;
-    width: 162px;
+    width: auto;
+    min-width: 188px;
+    max-width: 212px;
     padding: 7px 9px;
+  }
+
+  .lb-header {
+    gap: 8px;
+  }
+
+  .lb-header > span,
+  .lb-rule {
+    white-space: nowrap;
+  }
+
+  .lb-toggle-btn {
+    min-width: 28px;
+    min-height: 28px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
   }
 
   .event-ticker {
     left: 8px;
     bottom: 8px;
-    max-width: calc(100% - 180px);
+    max-width: calc(100% - 200px);
   }
 
   .ticker-item {
