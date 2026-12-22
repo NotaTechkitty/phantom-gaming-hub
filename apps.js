@@ -43,9 +43,9 @@ const APPS = [
   {
     id: "horse-racing",
     title: "HORSE RACING DERBY",
-    description: "🐎 Pick your steed, hit START, and watch 2–200 horses gallop for the Derby crown! ⚡🏆",
+    description: "🍀 Pick your lucky number and unleash your robo-steed in a wild sprint packed with ⚡ turbo boosts, ☄️ surprise meteors, and 🏁 nail-biting photo finishes. Ready to steal the crown? 👑",
     ctaLabel: "PLAY NOW",
-    banner: createPlaceholderBanner("🐎 HORSE RACING DERBY", "#15803D", "#D97706"),
+    banner: "assets/horse-racing-banner.webp",
     url: "games/horse-racing/index.html"
   },
   {
