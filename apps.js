@@ -41,6 +41,14 @@ const APPS = [
     url: "games/phantom-slot-machine/index.html"
   },
   {
+    id: "horse-racing",
+    title: "HORSE RACING DERBY",
+    description: "🐎 Pick your steed, hit START, and watch 2–200 horses gallop for the Derby crown! ⚡🏆",
+    ctaLabel: "PLAY NOW",
+    banner: createPlaceholderBanner("🐎 HORSE RACING DERBY", "#15803D", "#D97706"),
+    url: "games/horse-racing/index.html"
+  },
+  {
     id: "duck-race-arena",
     title: "DUCK RACE ARENA",
     description: "🦆 Chaotic 80-duck race simulator with custom randomizer presets. Jump in and race instantly!",

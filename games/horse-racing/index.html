@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HORSE RACING DERBY — Phantom Arcade</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2315803D'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-size='38'%3E%F0%9F%8F%81%3C/text%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="style.css?v=2" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="game-header">
+      <div class="header-left">
+        <a href="../../index.html" class="back-btn" aria-label="Back to Gaming Hub" title="Back to Gaming Hub">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M19 12H5M12 19l-7-7 7-7" />
+          </svg>
+          <span class="back-label">Hub</span>
+        </a>
+        <div class="game-title-wrap">
+          <h1 class="game-title">🐎 HORSE RACING DERBY</h1>
+          <span class="engine-tag">DAYLIGHT TURF ENGINE</span>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button id="btn-toggle-setup" class="btn btn-ghost" type="button" aria-label="Open race setup" title="Setup">
+          <span class="btn-icon">⚙</span><span class="btn-text">Setup</span>
+        </button>
+        <button id="btn-header-start" class="btn btn-primary" type="button" aria-label="Start race" title="Start Race">
+          <span class="btn-icon">▶</span><span class="btn-text">Start</span>
+        </button>
+        <button id="btn-header-reset" class="btn btn-secondary" type="button" aria-label="Restart race" title="Reset">
+          <span class="btn-icon">↻</span><span class="btn-text">Reset</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="game-stage">
+      <!-- Race Canvas -->
+      <div id="canvas-container" class="canvas-container">
+        <canvas id="race-canvas"></canvas>
+
+        <!-- HUD: Top Progress & Timer -->
+        <div id="hud-top" class="hud-top">
+          <div class="hud-pill hud-timer">
+            <span id="hud-round" class="hud-round">R1</span>
+            <span id="hud-time" class="hud-value">00.00s</span>
+            <span id="hud-target" class="hud-sub">/ 20s</span>
+          </div>
+
+          <div class="hud-progress-wrap">
+            <div class="hud-progress-meta">
+              <span id="hud-leader-name">TOP 1: —</span>
+              <span id="hud-map-badge" class="hud-map-badge">MEDIUM TRACK</span>
+              <span id="hud-leader-pct">0%</span>
+            </div>
+            <div class="hud-progress-track">
+              <div id="hud-progress-fill" class="hud-progress-fill"></div>
+            </div>
+          </div>
+
+          <div class="hud-pill hud-stats">
+            <span class="hud-label">ACTIVE</span>
+            <span id="hud-active" class="hud-value">80/80</span>
+            <span id="hud-dnf" class="hud-dnf">🪨 0</span>
+          </div>
+        </div>
+
+        <!-- HUD: Live Top 5 (collapsible on small screens) -->
+        <aside id="hud-leaderboard" class="hud-leaderboard" aria-label="Live Top 5 Leaderboard">
+          <div class="lb-header">
+            <span>LIVE TOP 5</span>
+            <div class="lb-header-right">
+              <span id="lb-win-rule" class="lb-rule">WIN: TOP 3</span>
+              <button id="btn-toggle-lb" class="lb-toggle-btn" type="button" aria-label="Toggle leaderboard" title="Collapse / Expand">▾</button>
+            </div>
+          </div>
+          <ol id="lb-list" class="lb-list"></ol>
+        </aside>
+
+        <!-- HUD: Event Ticker -->
+        <div id="event-ticker" class="event-ticker" aria-live="polite"></div>
+
+        <!-- Setup Panel Overlay -->
+        <section id="setup-panel" class="setup-panel" aria-label="Race Setup">
+          <div class="setup-card">
+            <div class="setup-header">
+              <div>
+                <h2>Derby Race Setup</h2>
+                <p>All horse speeds and track events are randomized live in real time.</p>
+              </div>
+              <button id="btn-close-setup" class="icon-btn" type="button" aria-label="Close setup panel" title="Close">✕</button>
+            </div>
+
+            <div class="setup-body">
+              <!-- Row 1: Horse Count & Race Duration -->
+              <div class="form-row two-col">
+                <div class="form-group">
+                  <label for="input-bot-count">Horse Count (2 – 200)</label>
+                  <input id="input-bot-count" type="number" inputmode="numeric" min="2" max="200" value="80" />
+                </div>
+
+                <div class="form-group">
+                  <label for="input-duration">Target Duration T (min 10s)</label>
+                  <input id="input-duration" type="number" inputmode="numeric" min="10" max="180" value="20" />
+                </div>
+              </div>
+
+              <!-- Row 2: Horse ID / Name Mode -->
+              <div class="form-group">
+                <label>Horse ID / Name Mode</label>
+                <div class="mode-tabs" role="tablist">
+                  <button type="button" class="mode-tab is-active" data-mode="auto">1. Auto</button>
+                  <button type="button" class="mode-tab" data-mode="manual">2. Manual</button>
+                  <button type="button" class="mode-tab" data-mode="import">3. JSON / CSV</button>
+                </div>
+
+                <!-- Mode 1: Auto -->
+                <div class="mode-pane is-active" data-pane="auto">
+                  <div class="inline-field">
+                    <label for="input-prefix">Prefix:</label>
+                    <input id="input-prefix" type="text" maxlength="10" value="#" placeholder="e.g. #, Horse-..." />
+                    <span class="hint-text">e.g. <code id="prefix-preview">#01, #02 ... #80</code></span>
+                  </div>
+                </div>
+
+                <!-- Mode 2: Manual -->
+                <div class="mode-pane" data-pane="manual">
+                  <textarea
+                    id="input-manual-list"
+                    rows="4"
+                    placeholder="Paste horse names or numbers (one per line)&#10;e.g.&#10;Lucky Star&#10;Golden Hoof&#10;Thunderbolt"
+                  ></textarea>
+                  <div class="pane-footer">
+                    <span id="manual-count-hint" class="hint-text">0 valid lines (auto-updates total horse count)</span>
+                  </div>
+                </div>
+
+                <!-- Mode 3: Import -->
+                <div class="mode-pane" data-pane="import">
+                  <div class="file-drop-box">
+                    <input id="input-file-import" type="file" accept=".json,.csv,.txt" />
+                    <label for="input-file-import" class="file-btn">📂 Choose .JSON or .CSV file</label>
+                    <span id="import-status" class="hint-text">No file loaded yet (supports JSON array or CSV column).</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Row 3: Winner Count K -->
+              <div class="form-group">
+                <label for="input-top-k">Win Rule (Top K Winners)</label>
+                <div class="win-rule-controls">
+                  <button type="button" class="preset-btn" data-k="1">Top 1</button>
+                  <button type="button" class="preset-btn is-active" data-k="3">Top 3</button>
+                  <button type="button" class="preset-btn" data-k="5">Top 5</button>
+                  <div class="custom-k-wrap">
+                    <span>Custom K:</span>
+                    <input id="input-top-k" type="number" inputmode="numeric" min="1" max="200" value="3" />
+                  </div>
+                </div>
+              </div>
+
+              <!-- Row 4: Auto Track Size Info & Multi-round Exclusion -->
+              <div class="form-group">
+                <div class="label-row">
+                  <label for="input-exclude-ids">Exclude Horses by ID / Name (optional — multi-round)</label>
+                  <button id="btn-clear-excludes" class="link-btn" type="button">Clear excluded</button>
+                </div>
+                <input
+                  id="input-exclude-ids"
+                  type="text"
+                  placeholder="Enter IDs/Names separated by commas (e.g. #01, #07, #14)"
+                />
+                <div id="exclude-chips" class="exclude-chips"></div>
+                <div class="map-status-bar">
+                  <span id="setup-round-info" class="map-pill">🏁 Round 1</span>
+                  <span id="setup-map-info" class="map-pill map-pill-accent">🗺 Medium Track (31–100 horses)</span>
+                  <span id="setup-active-preview" class="hint-text">80 horses racing</span>
+                </div>
+              </div>
+
+              <!-- Legend -->
+              <div class="event-legend">
+                <span><strong>⚡ Surge:</strong> +60–80% gallop speed</span>
+                <span><strong>💫 Stumble:</strong> Slowed 1.0s</span>
+                <span><strong>🪨 Pulled Up:</strong> Out of race (DNF)</span>
+              </div>
+            </div>
+
+            <div class="setup-footer">
+              <button id="btn-setup-reset" class="btn btn-secondary" type="button">↻ Defaults</button>
+              <button id="btn-setup-start" class="btn btn-primary btn-lg" type="button">🏁 START DERBY</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Result Modal -->
+        <section id="result-modal" class="result-modal is-hidden" aria-label="Race Results">
+          <div class="result-card">
+            <div id="result-badge" class="result-badge">🏁 ROUND 1 COMPLETE</div>
+            <h2 id="result-title">TOP 3 DERBY PODIUM</h2>
+            <p id="result-summary" class="result-summary"></p>
+
+            <ol id="result-list" class="result-list"></ol>
+
+            <!-- Optional exclusion selector for next round -->
+            <div class="next-round-box">
+              <label class="exclude-toggle-row">
+                <input id="chk-exclude-winners" type="checkbox" />
+                <span>Exclude selected horses from next round (optional)</span>
+              </label>
+              <div id="result-exclude-picks" class="result-exclude-picks"></div>
+              <p id="result-next-hint" class="hint-text"></p>
+            </div>
+
+            <div class="result-actions">
+              <button id="btn-result-setup" class="btn btn-secondary" type="button">⚙ Setup / Edit IDs</button>
+              <button id="btn-result-replay" class="btn btn-primary btn-lg" type="button">🔥 Race Next Round</button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script src="renderer.js?v=2"></script>
+  <script src="engine.js?v=2"></script>
+</body>
+</html>
