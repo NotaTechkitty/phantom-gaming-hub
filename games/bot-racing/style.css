@@ -253,6 +253,19 @@ textarea {
   background: rgba(19, 26, 42, 0.86);
   border: 1px solid var(--border-neon);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.32);
+  flex-shrink: 0;
+  white-space: nowrap;
+  contain: layout style;
+}
+
+.hud-timer {
+  width: 152px;
+  justify-content: space-between;
+}
+
+.hud-stats {
+  width: 180px;
+  justify-content: space-between;
 }
 
 .hud-label {
@@ -294,13 +307,31 @@ textarea {
 .hud-sub {
   font-size: 0.74rem;
   color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+#hud-time {
+  display: inline-block;
+  min-width: 6.2ch;
+  text-align: right;
+}
+
+#hud-active {
+  display: inline-block;
+  min-width: 6.8ch;
+  text-align: right;
 }
 
 .hud-dnf {
+  display: inline-block;
+  min-width: 4.5ch;
+  text-align: right;
   font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
   color: var(--accent-danger);
   font-weight: 700;
   margin-left: 3px;
+  white-space: nowrap;
 }
 
 .hud-progress-wrap {
@@ -311,6 +342,7 @@ textarea {
   border-radius: 11px;
   background: rgba(19, 26, 42, 0.86);
   border: 1px solid var(--border-subtle);
+  contain: layout style;
 }
 
 .hud-progress-meta {
@@ -324,6 +356,8 @@ textarea {
 }
 
 #hud-leader-name {
+  flex: 1;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -332,6 +366,8 @@ textarea {
 #hud-leader-pct {
   color: var(--accent-cyan);
   font-variant-numeric: tabular-nums;
+  min-width: 4.2ch;
+  text-align: right;
   flex-shrink: 0;
 }
 
@@ -361,6 +397,7 @@ textarea {
   background: rgba(19, 26, 42, 0.88);
   border: 1px solid var(--border-neon);
   box-shadow: var(--neon-glow);
+  contain: layout style;
   z-index: 12;
 }
 
@@ -481,6 +518,9 @@ textarea {
 }
 
 .lb-status {
+  min-width: 52px;
+  text-align: right;
+  white-space: nowrap;
   font-size: 0.7rem;
   color: var(--text-secondary);
   font-variant-numeric: tabular-nums;
@@ -1069,6 +1109,14 @@ textarea {
     padding: 5px 9px;
   }
 
+  .hud-timer {
+    width: 138px;
+  }
+
+  .hud-stats {
+    width: 116px;
+  }
+
   .hud-value {
     font-size: 0.85rem;
   }
@@ -1088,14 +1136,12 @@ textarea {
     top: auto;
     bottom: 8px;
     right: 8px;
-    width: auto;
-    min-width: 188px;
-    max-width: 212px;
+    width: 192px;
     padding: 7px 9px;
   }
 
   .lb-header {
-    gap: 8px;
+    gap: 6px;
   }
 
   .lb-header > span,
@@ -1114,7 +1160,7 @@ textarea {
   .event-ticker {
     left: 8px;
     bottom: 8px;
-    max-width: calc(100% - 200px);
+    max-width: calc(100% - 208px);
   }
 
   .ticker-item {

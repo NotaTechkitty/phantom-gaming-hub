@@ -257,6 +257,19 @@ textarea {
   background: var(--bg-panel);
   border: 1px solid var(--border-turf);
   box-shadow: var(--panel-shadow);
+  flex-shrink: 0;
+  white-space: nowrap;
+  contain: layout style;
+}
+
+.hud-timer {
+  width: 152px;
+  justify-content: space-between;
+}
+
+.hud-stats {
+  width: 180px;
+  justify-content: space-between;
 }
 
 .hud-label {
@@ -298,13 +311,31 @@ textarea {
 .hud-sub {
   font-size: 0.74rem;
   color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+#hud-time {
+  display: inline-block;
+  min-width: 6.2ch;
+  text-align: right;
+}
+
+#hud-active {
+  display: inline-block;
+  min-width: 6.8ch;
+  text-align: right;
 }
 
 .hud-dnf {
+  display: inline-block;
+  min-width: 4.5ch;
+  text-align: right;
   font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
   color: var(--accent-danger);
   font-weight: 700;
   margin-left: 3px;
+  white-space: nowrap;
 }
 
 .hud-progress-wrap {
@@ -316,6 +347,7 @@ textarea {
   background: var(--bg-panel);
   border: 1px solid var(--border-subtle);
   box-shadow: var(--panel-shadow);
+  contain: layout style;
 }
 
 .hud-progress-meta {
@@ -329,6 +361,8 @@ textarea {
 }
 
 #hud-leader-name {
+  flex: 1;
+  min-width: 0;
   color: var(--text-primary);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -338,6 +372,9 @@ textarea {
 #hud-leader-pct {
   color: var(--accent-gold);
   font-variant-numeric: tabular-nums;
+  min-width: 4.2ch;
+  text-align: right;
+  flex-shrink: 0;
 }
 
 .hud-progress-track {
@@ -367,6 +404,7 @@ textarea {
   background: var(--bg-panel);
   border: 1px solid var(--border-turf);
   box-shadow: var(--panel-shadow);
+  contain: layout style;
   z-index: 10;
 }
 
@@ -482,6 +520,7 @@ textarea {
 
 .lb-name {
   flex: 1;
+  min-width: 0;
   font-weight: 700;
   color: var(--text-primary);
   overflow: hidden;
@@ -490,6 +529,10 @@ textarea {
 }
 
 .lb-status {
+  min-width: 52px;
+  text-align: right;
+  flex-shrink: 0;
+  white-space: nowrap;
   font-size: 0.69rem;
   color: var(--text-secondary);
   font-variant-numeric: tabular-nums;
@@ -1077,6 +1120,14 @@ textarea:focus {
     padding: 5px 9px;
   }
 
+  .hud-timer {
+    width: 138px;
+  }
+
+  .hud-stats {
+    width: 116px;
+  }
+
   .hud-value {
     font-size: 0.85rem;
   }
@@ -1096,9 +1147,7 @@ textarea:focus {
     top: auto;
     bottom: 8px;
     right: 8px;
-    width: auto;
-    min-width: 172px;
-    max-width: 190px;
+    width: 184px;
     padding: 6px 8px;
   }
 
