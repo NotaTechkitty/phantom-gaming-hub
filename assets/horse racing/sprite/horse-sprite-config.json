@@ -1,0 +1,36 @@
+{
+  "sheets": {
+    "run": {
+      "file": "assets/sprites/mecha_run.png",
+      "cols": 4,
+      "rows": 1,
+      "fps": 10,
+      "loop": true
+    },
+    "boost": {
+      "file": "assets/sprites/mecha_boost.png",
+      "cols": 4,
+      "rows": 1,
+      "fps": 12,
+      "loop": true
+    },
+    "meteor_hit": {
+      "file": "assets/sprites/mecha_meteor_hit.png",
+      "cols": 4,
+      "rows": 1,
+      "fps": 8,
+      "loop": false,
+      "next": "stunned"
+    },
+    "stunned": {
+      "file": "assets/sprites/mecha_stunned.png",
+      "cols": 4,
+      "rows": 1,
+      "fps": 6,
+      "introFrames": [0, 1],
+      "loopFrames": [2, 3]
+    }
+  },
+  "anchor": "bottom-center",
+  "sliceMode": "alpha-gap-split-then-normalize-cells"
+}

@@ -1,0 +1,578 @@
+{
+  "atlas": "assets/horse racing/mecha-horse-atlas.webp",
+  "width": 1024,
+  "height": 896,
+  "cols": 4,
+  "rows": 4,
+  "cellWidth": 256,
+  "cellHeight": 224,
+  "anchor": "bottom-center",
+  "pivot": {
+    "x": 128,
+    "y": 216,
+    "u": 0.5,
+    "v": 0.9642857142857143
+  },
+  "baselineY": 216,
+  "scale": 0.23529412,
+  "globalMaxTightSize": [
+    1020,
+    844
+  ],
+  "sliceMode": "alpha-gap-split-then-normalize-cells",
+  "states": {
+    "run": {
+      "row": 0,
+      "fps": 10,
+      "frames": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "loop": true
+    },
+    "boost": {
+      "row": 1,
+      "fps": 12,
+      "frames": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "loop": true
+    },
+    "meteor_hit": {
+      "row": 2,
+      "fps": 8,
+      "frames": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "loop": false,
+      "next": "stunned"
+    },
+    "stunned": {
+      "row": 3,
+      "fps": 6,
+      "introFrames": [
+        0,
+        1
+      ],
+      "loopFrames": [
+        2,
+        3
+      ],
+      "loop": true
+    }
+  },
+  "sliceReport": {
+    "run": {
+      "sourceFile": "mecha_run.png",
+      "sourceSize": [
+        4096,
+        1024
+      ],
+      "method": "alpha-gap",
+      "cleanStats": {
+        "noisePixelsRemoved": 50260,
+        "watermarkPixelsRemoved": 3384
+      },
+      "frames": [
+        {
+          "frame": 0,
+          "rawColumnRange": [
+            50,
+            966
+          ],
+          "tightBbox": [
+            50,
+            194,
+            966,
+            886
+          ],
+          "rawSize": [
+            916,
+            692
+          ],
+          "scaledSize": [
+            216,
+            163
+          ],
+          "atlasPlacement": [
+            20,
+            53,
+            236,
+            216
+          ],
+          "cellBottomMargin": 8
+        },
+        {
+          "frame": 1,
+          "rawColumnRange": [
+            1081,
+            1976
+          ],
+          "tightBbox": [
+            1081,
+            185,
+            1976,
+            863
+          ],
+          "rawSize": [
+            895,
+            678
+          ],
+          "scaledSize": [
+            211,
+            160
+          ],
+          "atlasPlacement": [
+            278,
+            56,
+            489,
+            216
+          ],
+          "cellBottomMargin": 8
+        },
+        {
+          "frame": 2,
+          "rawColumnRange": [
+            2102,
+            3003
+          ],
+          "tightBbox": [
+            2102,
+            189,
+            3003,
+            887
+          ],
+          "rawSize": [
+            901,
+            698
+          ],
+          "scaledSize": [
+            212,
+            164
+          ],
+          "atlasPlacement": [
+            534,
+            52,
+            746,
+            216
+          ],
+          "cellBottomMargin": 8
+        },
+        {
+          "frame": 3,
+          "rawColumnRange": [
+            3126,
+            4021
+          ],
+          "tightBbox": [
+            3126,
+            169,
+            4021,
+            884
+          ],
+          "rawSize": [
+            895,
+            715
+          ],
+          "scaledSize": [
+            211,
+            168
+          ],
+          "atlasPlacement": [
+            790,
+            48,
+            1001,
+            216
+          ],
+          "cellBottomMargin": 8
+        }
+      ]
+    },
+    "boost": {
+      "sourceFile": "mecha_boost.png",
+      "sourceSize": [
+        4096,
+        1024
+      ],
+      "method": "alpha-gap",
+      "cleanStats": {
+        "noisePixelsRemoved": 123165,
+        "watermarkPixelsRemoved": 3384
+      },
+      "frames": [
+        {
+          "frame": 0,
+          "rawColumnRange": [
+            51,
+            964
+          ],
+          "tightBbox": [
+            51,
+            202,
+            964,
+            882
+          ],
+          "rawSize": [
+            913,
+            680
+          ],
+          "scaledSize": [
+            215,
+            160
+          ],
+          "atlasPlacement": [
+            20,
+            280,
+            235,
+            440
+          ],
+          "cellBottomMargin": 8
+        },
+        {
+          "frame": 1,
+          "rawColumnRange": [
+            1001,
+            2021
+          ],
+          "tightBbox": [
+            1001,
+            217,
+            2021,
+            880
+          ],
+          "rawSize": [
+            1020,
+            663
+          ],
+          "scaledSize": [
+            240,
+            156
+          ],
+          "atlasPlacement": [
+            264,
+            284,
+            504,
+            440
+          ],
+          "cellBottomMargin": 8
+        },
+        {
+          "frame": 2,
+          "rawColumnRange": [
+            2086,
+            3002
+          ],
+          "tightBbox": [
+            2086,
+            193,
+            3002,
+            882
+          ],
+          "rawSize": [
+            916,
+            689
+          ],
+          "scaledSize": [
+            216,
+            162
+          ],
+          "atlasPlacement": [
+            532,
+            278,
+            748,
+            440
+          ],
+          "cellBottomMargin": 8
+        },
+        {
+          "frame": 3,
+          "rawColumnRange": [
+            3020,
+            4025
+          ],
+          "tightBbox": [
+            3020,
+            167,
+            4025,
+            849
+          ],
+          "rawSize": [
+            1005,
+            682
+          ],
+          "scaledSize": [
+            236,
+            160
+          ],
+          "atlasPlacement": [
+            778,
+            280,
+            1014,
+            440
+          ],
+          "cellBottomMargin": 8
+        }
+      ]
+    },
+    "meteor_hit": {
+      "sourceFile": "mecha_meteor_hit.png",
+      "sourceSize": [
+        4096,
+        1024
+      ],
+      "method": "alpha-gap",
+      "cleanStats": {
+        "noisePixelsRemoved": 83643,
+        "watermarkPixelsRemoved": 3384
+      },
+      "frames": [
+        {
+          "frame": 0,
+          "rawColumnRange": [
+            48,
+            972
+          ],
+          "tightBbox": [
+            48,
+            42,
+            972,
+            886
+          ],
+          "rawSize": [
+            924,
+            844
+          ],
+          "scaledSize": [
+            217,
+            199
+          ],
+          "atlasPlacement": [
+            20,
+            465,
+            237,
+            664
+          ],
+          "cellBottomMargin": 8
+        },
+        {
+          "frame": 1,
+          "rawColumnRange": [
+            1072,
+            1993
+          ],
+          "tightBbox": [
+            1072,
+            130,
+            1993,
+            886
+          ],
+          "rawSize": [
+            921,
+            756
+          ],
+          "scaledSize": [
+            217,
+            178
+          ],
+          "atlasPlacement": [
+            276,
+            486,
+            493,
+            664
+          ],
+          "cellBottomMargin": 8
+        },
+        {
+          "frame": 2,
+          "rawColumnRange": [
+            2120,
+            3005
+          ],
+          "tightBbox": [
+            2120,
+            196,
+            3005,
+            888
+          ],
+          "rawSize": [
+            885,
+            692
+          ],
+          "scaledSize": [
+            208,
+            163
+          ],
+          "atlasPlacement": [
+            536,
+            501,
+            744,
+            664
+          ],
+          "cellBottomMargin": 8
+        },
+        {
+          "frame": 3,
+          "rawColumnRange": [
+            3154,
+            4014
+          ],
+          "tightBbox": [
+            3154,
+            192,
+            4014,
+            910
+          ],
+          "rawSize": [
+            860,
+            718
+          ],
+          "scaledSize": [
+            202,
+            169
+          ],
+          "atlasPlacement": [
+            795,
+            495,
+            997,
+            664
+          ],
+          "cellBottomMargin": 8
+        }
+      ]
+    },
+    "stunned": {
+      "sourceFile": "mecha_stunned.png",
+      "sourceSize": [
+        4096,
+        1024
+      ],
+      "method": "alpha-gap",
+      "cleanStats": {
+        "noisePixelsRemoved": 66740,
+        "watermarkPixelsRemoved": 3341
+      },
+      "frames": [
+        {
+          "frame": 0,
+          "rawColumnRange": [
+            53,
+            962
+          ],
+          "tightBbox": [
+            53,
+            227,
+            962,
+            884
+          ],
+          "rawSize": [
+            909,
+            657
+          ],
+          "scaledSize": [
+            214,
+            155
+          ],
+          "atlasPlacement": [
+            21,
+            733,
+            235,
+            888
+          ],
+          "cellBottomMargin": 8
+        },
+        {
+          "frame": 1,
+          "rawColumnRange": [
+            1080,
+            1983
+          ],
+          "tightBbox": [
+            1080,
+            446,
+            1983,
+            894
+          ],
+          "rawSize": [
+            903,
+            448
+          ],
+          "scaledSize": [
+            212,
+            105
+          ],
+          "atlasPlacement": [
+            278,
+            783,
+            490,
+            888
+          ],
+          "cellBottomMargin": 8
+        },
+        {
+          "frame": 2,
+          "rawColumnRange": [
+            2106,
+            3002
+          ],
+          "tightBbox": [
+            2106,
+            488,
+            3002,
+            898
+          ],
+          "rawSize": [
+            896,
+            410
+          ],
+          "scaledSize": [
+            211,
+            96
+          ],
+          "atlasPlacement": [
+            534,
+            792,
+            745,
+            888
+          ],
+          "cellBottomMargin": 8
+        },
+        {
+          "frame": 3,
+          "rawColumnRange": [
+            3125,
+            4036
+          ],
+          "tightBbox": [
+            3125,
+            509,
+            4036,
+            898
+          ],
+          "rawSize": [
+            911,
+            389
+          ],
+          "scaledSize": [
+            214,
+            92
+          ],
+          "atlasPlacement": [
+            789,
+            796,
+            1003,
+            888
+          ],
+          "cellBottomMargin": 8
+        }
+      ]
+    }
+  }
+}

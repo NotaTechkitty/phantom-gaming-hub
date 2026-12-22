@@ -1,13 +1,15 @@
 /**
- * 2D Horse Racing Derby — Optimized Runtime Random Engine
- * - Auto-scales track size by active horse count:
- *   + Small Track (2–30 horses): 2400–3000px, 4 lanes.
- *   + Medium Track (31–100 horses): 3400–4200px, 6 lanes.
- *   + Large Track (101–200 horses): 4600–5800px, 10 lanes.
- * - Supports Multi-Round races & optional winner/ID exclusion between rounds.
+ * 2D Horse Racing Derby — BIO-TURF ARENA Engine
+ * - Fair Duck-Racing speed waves + gentle pack cohesion (0–60%) + free sprint (65%+).
+ * - Controlled Boost Surge (1.45x, 1.5–2.5s) & Meteor Strike (max 3 concurrent:
+ *   0.6s warning -> 0.5s impact slowdown -> 1.5–2.0s stunned -> recover).
+ * - Sub-frame finish-line interpolation, Photo-Finish scanline & confetti.
+ * - Instant Pause / Resume, 1x / 2x speed toggle, Reset, and Low-FX Mode.
  */
 
 (function () {
+  const PACE_SCALE = 0.78;
+
   const MAP_TIERS = {
     small: {
       size: "small",
@@ -19,8 +21,8 @@
       laneCount: 4,
       horseRadiusDesktop: 16,
       horseRadiusMobile: 13.5,
-      bottomMarginDesktop: 48,
-      bottomMarginMobile: 28
+      bottomMarginDesktop: 16,
+      bottomMarginMobile: 10
     },
     medium: {
       size: "medium",
@@ -32,8 +34,8 @@
       laneCount: 6,
       horseRadiusDesktop: 13,
       horseRadiusMobile: 11,
-      bottomMarginDesktop: 32,
-      bottomMarginMobile: 20
+      bottomMarginDesktop: 12,
+      bottomMarginMobile: 8
     },
     large: {
       size: "large",
@@ -45,8 +47,8 @@
       laneCount: 10,
       horseRadiusDesktop: 10.2,
       horseRadiusMobile: 8.8,
-      bottomMarginDesktop: 16,
-      bottomMarginMobile: 12
+      bottomMarginDesktop: 10,
+      bottomMarginMobile: 6
     }
   };
 
@@ -76,6 +78,10 @@
   const importStatus = document.getElementById("import-status");
   const inputTopK = document.getElementById("input-top-k");
 
+  const chkEnableBoost = document.getElementById("chk-enable-boost");
+  const chkEnableMeteor = document.getElementById("chk-enable-meteor");
+  const chkLowFx = document.getElementById("chk-low-fx");
+
   const inputExcludeIds = document.getElementById("input-exclude-ids");
   const btnClearExcludes = document.getElementById("btn-clear-excludes");
   const excludeChips = document.getElementById("exclude-chips");
@@ -86,15 +92,21 @@
   const modeTabs = document.querySelectorAll(".mode-tab");
   const modePanes = document.querySelectorAll(".mode-pane");
   const presetBtns = document.querySelectorAll(".preset-btn");
+  const countPresetBtns = document.querySelectorAll(".count-preset-btn");
+  const durationPresetBtns = document.querySelectorAll(".duration-preset-btn");
 
   const btnToggleSetup = document.getElementById("btn-toggle-setup");
   const btnCloseSetup = document.getElementById("btn-close-setup");
   const btnHeaderStart = document.getElementById("btn-header-start");
   const btnHeaderReset = document.getElementById("btn-header-reset");
+  const btnSpeedToggle = document.getElementById("btn-speed-toggle");
+  const speedToggleText = document.getElementById("speed-toggle-text");
   const btnSetupStart = document.getElementById("btn-setup-start");
   const btnSetupReset = document.getElementById("btn-setup-reset");
-  const btnResultReplay = document.getElementById("btn-result-replay");
+
   const btnResultSetup = document.getElementById("btn-result-setup");
+  const btnResultRaceAgain = document.getElementById("btn-result-race-again");
+  const btnResultNextRound = document.getElementById("btn-result-next-round");
 
   const hudRound = document.getElementById("hud-round");
   const hudMapBadge = document.getElementById("hud-map-badge");
@@ -104,10 +116,15 @@
   const hudLeaderPct = document.getElementById("hud-leader-pct");
   const hudProgressFill = document.getElementById("hud-progress-fill");
   const hudActive = document.getElementById("hud-active");
-  const hudDnf = document.getElementById("hud-dnf");
+  const hudStunned = document.getElementById("hud-stunned");
   const lbWinRule = document.getElementById("lb-win-rule");
   const lbList = document.getElementById("lb-list");
-  const eventTicker = document.getElementById("event-ticker");
+  const lbTicker = document.getElementById("lb-ticker");
+
+  const bottomProgressFill = document.getElementById("bottom-progress-fill");
+  const bottomProgressDot = document.getElementById("bottom-progress-dot");
+  const bottomPct = document.getElementById("bottom-pct");
+  const bottomSpeedPill = document.getElementById("bottom-speed-pill");
 
   const resultBadge = document.getElementById("result-badge");
   const resultTitle = document.getElementById("result-title");
@@ -149,14 +166,17 @@
   let lastFrameTime = 0;
   let hudUpdateAccumulator = 0;
   let resizeTimer = null;
-  let tickerTimers = [];
+  let tickerQueue = [];
 
   const state = {
-    phase: "idle", // "idle" | "running" | "slowmo" | "finished"
+    phase: "idle", // "idle" | "running" | "paused" | "slowmo" | "finished"
+    pausedFromPhase: "running",
     round: 1,
+    speedMultiplier: 1,
     mapProfile: MAP_TIERS.medium,
     slowmoTimer: 0,
     elapsedTime: 0,
+    animTime: 0,
     targetDuration: 20,
     topK: 3,
     trackLength: 3800,
@@ -165,7 +185,17 @@
     bots: [],
     rankedBots: [],
     finishedBots: [],
-    dnfCount: 0
+    stunnedCount: 0,
+    meteorSpawnTimer: 1.6,
+    activeMeteors: [],
+    scorchMarks: [],
+    confetti: [],
+    photoFinishTimer: 0,
+    config: {
+      enableBoost: true,
+      enableMeteor: true,
+      lowFx: false
+    }
   };
 
   function clamp(v, min, max) {
@@ -248,7 +278,7 @@
       return importedNames.slice(0, 200);
     }
 
-    const count = clamp(parseInt(inputBotCount.value, 10) || 80, 2, 200);
+    const count = clamp(parseInt(inputBotCount.value, 10) || 100, 2, 200);
     const prefix = inputPrefix.value;
     const padLen = count >= 100 ? 3 : 2;
     const names = [];
@@ -275,6 +305,17 @@
     };
   }
 
+  function syncPresetHighlights() {
+    const countVal = parseInt(inputBotCount.value, 10);
+    countPresetBtns.forEach((btn) => {
+      btn.classList.toggle("is-active", parseInt(btn.dataset.count, 10) === countVal);
+    });
+    const durVal = parseInt(inputDuration.value, 10);
+    durationPresetBtns.forEach((btn) => {
+      btn.classList.toggle("is-active", parseInt(btn.dataset.duration, 10) === durVal);
+    });
+  }
+
   function updateSetupPreview() {
     const { fullCount, activeNames, excludedCount } = getFilteredRoster();
     const activeCount = activeNames.length;
@@ -284,8 +325,8 @@
     setupMapInfo.textContent = `🗺 ${mapProfile.label} (${mapProfile.rangeText})`;
 
     if (activeCount < 2) {
-      setupActivePreview.textContent = `⚠️ Only ${activeCount}/${fullCount} horses left (minimum 2 required)`;
-      setupActivePreview.style.color = "#E11D48";
+      setupActivePreview.textContent = `⚠️ Only ${activeCount}/${fullCount} horses left (min 2)`;
+      setupActivePreview.style.color = "#EF4444";
     } else {
       setupActivePreview.textContent =
         excludedCount > 0
@@ -294,6 +335,7 @@
       setupActivePreview.style.color = "";
     }
 
+    syncPresetHighlights();
     syncTopKBounds(Math.max(1, activeCount));
   }
 
@@ -307,31 +349,37 @@
 
     const palette = HorseRenderer.getPalette();
     const horses = names.map((name, idx) => {
-      const laneRatio = (laneIndices[idx] + 0.5) / total;
+      const jitter = randRange(-0.18, 0.18) / total;
+      const laneRatio = clamp((laneIndices[idx] + 0.5) / total + jitter, 0.02, 0.98);
       const variantIndex = idx % palette.length;
       return {
         id: idx + 1,
         name,
         shortLabel: makeShortLabel(name),
         variantIndex,
-        coatIndex: variantIndex % 4,
         color: palette[variantIndex],
         laneRatio,
         x: 0,
         vx: 0,
-        targetSpeed: baseSpeed * randRange(0.82, 1.18),
-        nextDecisionTimer: randRange(0.5, 1.2),
+        targetSpeed: baseSpeed * randRange(0.90, 1.10),
+        nextDecisionTimer: randRange(0.5, 1.1),
+        waveFreq1: randRange(0.55, 1.05),
+        waveFreq2: randRange(1.25, 2.05),
+        wavePhase1: randRange(0, Math.PI * 2),
+        wavePhase2: randRange(0, Math.PI * 2),
         boostTimer: 0,
-        boostStartTime: null,
         boostMultiplier: 1,
+        meteorImpactTimer: 0,
         stunTimer: 0,
-        stunStartTime: null,
-        dnfStartTime: null,
-        eventCooldown: randRange(1.2, 2.5),
-        status: "running",
+        targetedByMeteor: false,
+        eventCooldown: randRange(1.0, 2.2),
+        status: "running", // "running" | "finished"
         finishTime: null,
         rank: idx + 1,
-        animOffset: Math.random() * 4
+        animOffset: Math.random() * 4,
+        animator: typeof MechaHorseAnimator !== "undefined"
+          ? MechaHorseAnimator.create("run", Math.random() * 4)
+          : null
       };
     });
 
@@ -345,8 +393,6 @@
     }
     if (a.status === "finished") return -1;
     if (b.status === "finished") return 1;
-    if (a.status === "dnf" && b.status !== "dnf") return 1;
-    if (a.status !== "dnf" && b.status === "dnf") return -1;
     return b.x - a.x;
   }
 
@@ -357,48 +403,51 @@
     }
   }
 
-  function pushTicker(message, type) {
-    const el = document.createElement("div");
-    el.className = `ticker-item type-${type}`;
-    el.textContent = message;
-    eventTicker.appendChild(el);
-
-    const maxItems = window.innerWidth < 768 ? 2 : 4;
-    while (eventTicker.children.length > maxItems) {
-      eventTicker.removeChild(eventTicker.firstChild);
-    }
-
-    const fadeTimer = setTimeout(() => {
-      if (el.parentNode) {
-        el.style.opacity = "0";
-        el.style.transition = "opacity 0.25s ease";
-        const removeTimer = setTimeout(() => el.remove(), 250);
-        tickerTimers.push(removeTimer);
-      }
-    }, 3400);
-    tickerTimers.push(fadeTimer);
+  function pushTicker(message) {
+    tickerQueue.unshift(message);
+    if (tickerQueue.length > 2) tickerQueue.length = 2;
+    lbTicker.textContent = tickerQueue.join(" • ");
   }
 
-  function clearTicker() {
-    for (let i = 0; i < tickerTimers.length; i++) {
-      clearTimeout(tickerTimers[i]);
-    }
-    tickerTimers = [];
-    eventTicker.innerHTML = "";
+  function resetTicker(defaultMsg) {
+    tickerQueue = [];
+    lbTicker.textContent = defaultMsg || "Ready at Bio-Turf Arena";
+  }
+
+  function syncSpeedUI() {
+    const isFast = state.speedMultiplier === 2;
+    speedToggleText.textContent = isFast ? "2x" : "1x";
+    btnSpeedToggle.classList.toggle("is-active", isFast);
+    bottomSpeedPill.textContent = isFast ? "2x SPEED" : "1x SPEED";
+    bottomSpeedPill.classList.toggle("is-fast", isFast);
   }
 
   function syncStartButtonState() {
+    const iconEl = btnHeaderStart.querySelector(".btn-icon");
     const labelEl = btnHeaderStart.querySelector(".btn-text");
-    const isActive = state.phase === "running" || state.phase === "slowmo";
-    if (labelEl) {
-      labelEl.textContent = isActive ? "Restart" : "Start";
+    btnHeaderStart.classList.remove("is-paused");
+
+    if (state.phase === "running" || state.phase === "slowmo") {
+      if (iconEl) iconEl.textContent = "⏸";
+      if (labelEl) labelEl.textContent = "Pause";
+      btnHeaderStart.setAttribute("aria-label", "Pause race");
+      btnHeaderStart.title = "Pause Race";
+    } else if (state.phase === "paused") {
+      if (iconEl) iconEl.textContent = "▶";
+      if (labelEl) labelEl.textContent = "Resume";
+      btnHeaderStart.classList.add("is-paused");
+      btnHeaderStart.setAttribute("aria-label", "Resume race");
+      btnHeaderStart.title = "Resume Race";
+    } else {
+      if (iconEl) iconEl.textContent = "▶";
+      if (labelEl) labelEl.textContent = "Start";
+      btnHeaderStart.setAttribute("aria-label", "Start race");
+      btnHeaderStart.title = "Start Race";
     }
-    btnHeaderStart.setAttribute("aria-label", isActive ? "Restart race" : "Start race");
-    btnHeaderStart.title = isActive ? "Restart Race" : "Start Race";
   }
 
   function updatePrefixPreview() {
-    const count = clamp(parseInt(inputBotCount.value, 10) || 80, 2, 200);
+    const count = clamp(parseInt(inputBotCount.value, 10) || 100, 2, 200);
     const prefix = inputPrefix.value;
     const padLen = count >= 100 ? 3 : 2;
     const first = `${prefix}${String(1).padStart(padLen, "0")}`;
@@ -418,6 +467,12 @@
     });
   }
 
+  function readConfigFromUI() {
+    state.config.enableBoost = Boolean(chkEnableBoost.checked);
+    state.config.enableMeteor = Boolean(chkEnableMeteor.checked);
+    state.config.lowFx = Boolean(chkLowFx.checked);
+  }
+
   function stopLoop() {
     if (rafId !== null) {
       cancelAnimationFrame(rafId);
@@ -435,8 +490,27 @@
     HorseRenderer.renderFrame(ctx, state);
   }
 
+  function spawnConfettiBurst() {
+    if (state.config.lowFx) return;
+    const colors = ["#00E5FF", "#FACC15", "#10B981", "#F97316", "#EC4899", "#FFFFFF"];
+    const count = 75;
+    for (let i = 0; i < count; i++) {
+      state.confetti.push({
+        worldX: state.trackLength + randRange(-25, 25),
+        y: randRange(20, 260),
+        vx: randRange(-140, 110),
+        vy: randRange(-110, 70),
+        w: randRange(5, 9),
+        h: randRange(3, 6),
+        color: colors[i % colors.length],
+        life: randRange(1.2, 2.2)
+      });
+    }
+  }
+
   function prepareRace() {
     stopLoop();
+    readConfigFromUI();
 
     const { fullCount, activeNames } = getFilteredRoster();
     if (activeNames.length < 2) {
@@ -461,12 +535,14 @@
       mapProfile.minTrack,
       mapProfile.maxTrack
     );
-    const baseSpeed = trackLength / duration;
+    const baseSpeed = (trackLength / duration) * PACE_SCALE;
 
     state.phase = "idle";
+    state.pausedFromPhase = "running";
     state.mapProfile = mapProfile;
     state.slowmoTimer = 0;
     state.elapsedTime = 0;
+    state.animTime = 0;
     state.targetDuration = duration;
     state.topK = topK;
     state.trackLength = trackLength;
@@ -475,13 +551,19 @@
     state.bots = createHorses(activeNames, baseSpeed);
     state.rankedBots = state.bots.slice();
     state.finishedBots = [];
-    state.dnfCount = 0;
+    state.stunnedCount = 0;
+    state.meteorSpawnTimer = randRange(1.4, 2.0);
+    state.activeMeteors = [];
+    state.scorchMarks = [];
+    state.confetti = [];
+    state.photoFinishTimer = 0;
 
     HorseRenderer.setMapProfile(mapProfile);
     HorseRenderer.buildHorseCaches(state.bots);
 
-    clearTicker();
+    resetTicker(`Ready • ${activeCount} horses at START`);
     syncStartButtonState();
+    syncSpeedUI();
     hudRound.textContent = `R${state.round}`;
     hudMapBadge.textContent = mapProfile.label;
     hudTarget.textContent = `/ ${duration}s`;
@@ -501,21 +583,43 @@
     setupPanel.classList.add("is-hidden");
     resultModal.classList.add("is-hidden");
 
-    if (window.innerWidth <= 420 || window.innerHeight <= 480) {
+    if (window.innerWidth <= 480 || window.innerHeight <= 480) {
       hudLeaderboard.classList.add("is-collapsed");
     }
 
     state.phase = "running";
     syncStartButtonState();
     hudUpdateAccumulator = 0;
-    pushTicker(
-      `🐎 Round ${state.round} (${state.mapProfile.label}): ${state.bots.length} horses racing for Top ${state.topK}!`,
-      "finish"
-    );
+    pushTicker(`🏁 R${state.round}: ${state.bots.length} horses launched!`);
     startLoop();
   }
 
-  function startNextRoundFromResult() {
+  function toggleStartPause() {
+    if (state.phase === "idle" || state.phase === "finished") {
+      startRace();
+      return;
+    }
+    if (state.phase === "running" || state.phase === "slowmo") {
+      state.pausedFromPhase = state.phase;
+      state.phase = "paused";
+      stopLoop();
+      syncStartButtonState();
+      pushTicker("⏸ Race paused");
+      return;
+    }
+    if (state.phase === "paused") {
+      state.phase = state.pausedFromPhase || "running";
+      syncStartButtonState();
+      pushTicker("▶ Race resumed");
+      startLoop();
+    }
+  }
+
+  function raceAgainSameRoster() {
+    startRace();
+  }
+
+  function startNextRoundRemoveWinners() {
     if (chkExcludeWinners.checked && pendingWinnerExcludes.size > 0) {
       const existingNorm = new Set(excludedList.map(normalizeKey));
       pendingWinnerExcludes.forEach((name) => {
@@ -555,21 +659,21 @@
     const nextMap = getMapProfileForCount(Math.max(2, remaining));
 
     if (remaining < 2) {
-      resultNextHint.textContent = `⚠️ Only ${remaining} horses left (minimum 2 required). Uncheck some or edit IDs in Setup.`;
-      resultNextHint.style.color = "#E11D48";
-      btnResultReplay.textContent = "⚙ Open Setup";
+      resultNextHint.textContent = `⚠️ Only ${remaining} horses left (min 2). Uncheck some or edit IDs in Setup.`;
+      resultNextHint.style.color = "#EF4444";
+      btnResultNextRound.textContent = "Setting";
     } else {
-      resultNextHint.textContent = `Round ${state.round + 1}: ${remaining} horses queued • Auto ${nextMap.label} (${nextMap.rangeText})`;
+      resultNextHint.textContent = `Round ${state.round + 1}: ${remaining} horses queued • Auto ${nextMap.label}`;
       resultNextHint.style.color = "";
-      btnResultReplay.textContent = `🔥 Race Round ${state.round + 1}`;
+      btnResultNextRound.textContent = `Round ${state.round + 1}`;
     }
   }
 
   function showResultModal() {
     const winners = state.finishedBots.slice(0, state.topK);
     resultBadge.textContent = `🏁 ROUND ${state.round} COMPLETE • ${state.mapProfile.label}`;
-    resultTitle.textContent = `TOP ${winners.length} DERBY PODIUM`;
-    resultSummary.textContent = `Starters: ${state.bots.length} horses • ${state.dnfCount} DNF • Time: ${state.elapsedTime.toFixed(2)}s`;
+    resultTitle.textContent = `TOP ${winners.length} BIO-TURF PODIUM`;
+    resultSummary.textContent = `Starters: ${state.bots.length} horses • Finish Time: ${state.elapsedTime.toFixed(2)}s`;
 
     resultList.innerHTML = "";
     const fragment = document.createDocumentFragment();
@@ -590,14 +694,14 @@
     resultList.appendChild(fragment);
 
     pendingWinnerExcludes = new Set(winners.map((h) => h.name));
-    chkExcludeWinners.checked = false;
+    chkExcludeWinners.checked = true;
 
     resultExcludePicks.innerHTML = "";
     const pickFrag = document.createDocumentFragment();
     winners.forEach((horse) => {
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.className = "pick-chip";
+      btn.className = "pick-chip is-selected";
       btn.textContent = `✕ ${horse.name}`;
       btn.addEventListener("click", () => {
         if (pendingWinnerExcludes.has(horse.name)) {
@@ -621,39 +725,206 @@
     resultModal.classList.remove("is-hidden");
   }
 
-  function stepSimulation(dt) {
-    const timeScale = state.phase === "slowmo" ? 0.25 : 1;
-    const simDt = dt * timeScale;
+  function trySpawnMeteor(simDt, leaderProgress) {
+    if (!state.config.enableMeteor || state.phase !== "running") return;
+    if (state.elapsedTime < 1.6 || leaderProgress >= 0.94) return;
+    if (state.activeMeteors.length >= 4) return;
+
+    state.meteorSpawnTimer -= simDt;
+    if (state.meteorSpawnTimer > 0) return;
+    state.meteorSpawnTimer = randRange(0.75, 1.35);
+
+    const tierTop3 = [];
+    const tierTop10 = [];
+    const tierTop25 = [];
+    const tierRest = [];
+    for (let i = 0; i < state.bots.length; i++) {
+      const h = state.bots[i];
+      if (h.status !== "running") continue;
+      if (h.stunTimer > 0 || h.meteorImpactTimer > 0) continue;
+      if (h.targetedByMeteor || h.eventCooldown > 0) continue;
+      const p = h.x / state.trackLength;
+      if (p < 0.06 || p > 0.95) continue;
+      if (h.rank <= 3) tierTop3.push(h);
+      else if (h.rank <= 10) tierTop10.push(h);
+      else if (h.rank <= 25) tierTop25.push(h);
+      else tierRest.push(h);
+    }
+
+    const tiers = [
+      { list: tierTop3, weight: 0.42 },
+      { list: tierTop10, weight: 0.34 },
+      { list: tierTop25, weight: 0.16 },
+      { list: tierRest, weight: 0.08 }
+    ].filter((t) => t.list.length > 0);
+    if (tiers.length === 0) return;
+
+    let totalWeight = 0;
+    for (let i = 0; i < tiers.length; i++) {
+      totalWeight += tiers[i].weight;
+    }
+    let roll = Math.random() * totalWeight;
+    let chosenList = tiers[tiers.length - 1].list;
+    for (let i = 0; i < tiers.length; i++) {
+      roll -= tiers[i].weight;
+      if (roll <= 0) {
+        chosenList = tiers[i].list;
+        break;
+      }
+    }
+
+    const target = chosenList[Math.floor(Math.random() * chosenList.length)];
+    target.targetedByMeteor = true;
+    state.activeMeteors.push({
+      horse: target,
+      phase: "warning",
+      timer: 0.6,
+      duration: 0.6,
+      impactX: target.x,
+      laneRatio: target.laneRatio
+    });
+  }
+
+  function updateMeteorsAndEffects(simDt, rawDt) {
+    // 1. Active meteors: warning (0.6s) -> impact (0.5s)
+    for (let i = state.activeMeteors.length - 1; i >= 0; i--) {
+      const m = state.activeMeteors[i];
+      m.timer -= simDt;
+      if (m.phase === "warning") {
+        if (m.timer <= 0) {
+          const h = m.horse;
+          if (!h || h.status !== "running") {
+            if (h) h.targetedByMeteor = false;
+            state.activeMeteors.splice(i, 1);
+            continue;
+          }
+          m.phase = "impact";
+          m.duration = 0.5;
+          m.timer = 0.5;
+          m.impactX = h.x;
+          m.laneRatio = h.laneRatio;
+
+          h.boostTimer = 0;
+          h.boostMultiplier = 1;
+          h.meteorImpactTimer = 0.5;
+          h.stunTimer = randRange(1.5, 2.0);
+          if (h.animator) h.animator.triggerMeteorHit();
+
+          state.scorchMarks.push({
+            worldX: h.x,
+            laneRatio: h.laneRatio,
+            timer: 3.0,
+            maxDuration: 3.0
+          });
+          pushTicker(`☄️ Meteor hit ${h.name}!`);
+        }
+      } else if (m.timer <= 0) {
+        state.activeMeteors.splice(i, 1);
+      }
+    }
+
+    // 2. Fading scorch marks (3.0s)
+    for (let i = state.scorchMarks.length - 1; i >= 0; i--) {
+      state.scorchMarks[i].timer -= simDt;
+      if (state.scorchMarks[i].timer <= 0) {
+        state.scorchMarks.splice(i, 1);
+      }
+    }
+
+    // 3. Photo-finish scanline
+    if (state.photoFinishTimer > 0) {
+      state.photoFinishTimer = Math.max(0, state.photoFinishTimer - rawDt);
+    }
+
+    // 4. Finish confetti
+    for (let i = state.confetti.length - 1; i >= 0; i--) {
+      const c = state.confetti[i];
+      c.worldX += c.vx * rawDt;
+      c.y += c.vy * rawDt;
+      c.vy += 180 * rawDt;
+      c.life -= rawDt * 0.75;
+      if (c.life <= 0) {
+        state.confetti.splice(i, 1);
+      }
+    }
+  }
+
+  function stepSimulation(rawDt) {
+    const timeScale = state.phase === "slowmo" ? 0.25 : state.speedMultiplier;
+    const simDt = rawDt * timeScale;
+    const prevElapsed = state.elapsedTime;
     state.elapsedTime += simDt;
+    state.animTime += rawDt * (state.phase === "slowmo" ? 0.55 : state.speedMultiplier);
 
-    const baseSpeed = state.trackLength / state.targetDuration;
-    const launchRamp = clamp(state.elapsedTime / 1.8, 0.08, 1);
-    let aliveCount = state.bots.length - state.dnfCount;
-
+    const baseSpeed = (state.trackLength / state.targetDuration) * PACE_SCALE;
+    const launchRamp = clamp(state.elapsedTime / 1.4, 0.12, 1);
     const horses = state.bots;
-    for (let i = 0; i < horses.length; i++) {
+    const count = horses.length;
+
+    // Pack meanX for fair cohesion tether in 0%–60%
+    let sumX = 0;
+    let runningCount = 0;
+    let stunnedNow = 0;
+    let maxX = 0;
+    for (let i = 0; i < count; i++) {
+      const h = horses[i];
+      if (h.x > maxX) maxX = h.x;
+      if (h.status === "running") {
+        sumX += h.x;
+        runningCount += 1;
+      }
+    }
+    const meanX = runningCount > 0 ? sumX / runningCount : maxX;
+    const leaderProgress = state.trackLength > 0 ? clamp(maxX / state.trackLength, 0, 1) : 0;
+
+    trySpawnMeteor(simDt, leaderProgress);
+    updateMeteorsAndEffects(simDt, rawDt);
+
+    const newlyFinished = [];
+    for (let i = 0; i < count; i++) {
       const horse = horses[i];
-      if (horse.status === "dnf") continue;
 
       if (horse.status === "finished") {
-        horse.vx = Math.max(0, horse.vx - baseSpeed * 1.4 * simDt);
+        horse.vx = Math.max(0, horse.vx - baseSpeed * 1.45 * simDt);
         horse.x += horse.vx * simDt;
+        if (horse.animator) {
+          horse.animator.setState("run");
+          horse.animator.update(simDt, clamp(horse.vx / Math.max(1, baseSpeed), 0, 1.3));
+        }
         continue;
       }
 
       const progress = clamp(horse.x / state.trackLength, 0, 1);
 
+      // Meteor impact phase (0.5s sharp deceleration)
+      if (horse.meteorImpactTimer > 0) {
+        horse.meteorImpactTimer -= simDt;
+        horse.vx *= Math.max(0, 1 - 6.5 * simDt);
+        horse.x += horse.vx * simDt;
+        stunnedNow += 1;
+        if (horse.animator) horse.animator.update(simDt, 1);
+        continue;
+      }
+
+      // Stunned phase (1.5–2.0s full stop, auto-transitions intro [0,1] -> loop [2,3])
       if (horse.stunTimer > 0) {
         horse.stunTimer -= simDt;
         horse.vx = 0;
-        if (horse.stunTimer < 0) horse.stunTimer = 0;
+        stunnedNow += 1;
+        if (horse.animator) horse.animator.update(simDt, 1);
+        if (horse.stunTimer <= 0) {
+          horse.stunTimer = 0;
+          horse.targetedByMeteor = false;
+          horse.eventCooldown = randRange(3.0, 4.5);
+          if (horse.animator) horse.animator.setState("run");
+        }
         continue;
       }
 
       horse.nextDecisionTimer -= simDt;
       if (horse.nextDecisionTimer <= 0) {
-        horse.nextDecisionTimer = randRange(0.5, 1.2);
-        horse.targetSpeed = baseSpeed * randRange(0.75, 1.25);
+        horse.nextDecisionTimer = randRange(0.5, 1.1);
+        horse.targetSpeed = baseSpeed * randRange(0.88, 1.12);
       }
 
       if (horse.boostTimer > 0) {
@@ -661,77 +932,96 @@
         if (horse.boostTimer <= 0) {
           horse.boostTimer = 0;
           horse.boostMultiplier = 1;
+          if (horse.animator) horse.animator.setState("run");
         }
       }
 
       if (horse.eventCooldown > 0) {
         horse.eventCooldown -= simDt;
-      } else if (state.phase === "running" && state.elapsedTime > 1.8 && progress < 0.985) {
-        const boostRate = 0.028;
-        const lateFactor = progress > 0.6 ? Math.pow((progress - 0.6) / 0.4, 1.6) : 0;
-        const stunRate = 0.008 + 0.03 * progress + 0.14 * lateFactor;
-        const dnfRate = 0.002 + 0.012 * progress + 0.075 * lateFactor;
-
-        const roll = Math.random();
-        if (roll < boostRate * simDt) {
-          horse.boostTimer = randRange(1.2, 1.5);
-          horse.boostStartTime = state.elapsedTime;
-          horse.boostMultiplier = randRange(1.6, 1.8);
-          horse.eventCooldown = randRange(2.2, 3.6);
-          if (horse.rank <= 10 || Math.random() < 0.25) {
-            pushTicker(`⚡ ${horse.name} surges ahead!`, "boost");
+      } else if (
+        state.config.enableBoost &&
+        state.phase === "running" &&
+        state.elapsedTime > 1.4 &&
+        progress < 0.96 &&
+        !horse.targetedByMeteor
+      ) {
+        // Prioritize Boost Surge for trailing horses (comeback mechanic)
+        const rankRatio = horse.rank / Math.max(1, count);
+        const boostRate =
+          rankRatio > 0.70
+            ? 0.058
+            : rankRatio > 0.35
+              ? 0.036
+              : horse.rank > 5
+                ? 0.018
+                : 0.008;
+        if (Math.random() < boostRate * simDt) {
+          horse.boostTimer = randRange(1.6, 2.5);
+          horse.boostMultiplier = 1.45;
+          horse.eventCooldown = randRange(3.0, 4.8);
+          if (horse.animator) horse.animator.setState("boost");
+          if (horse.rank <= 15 || (rankRatio > 0.70 && Math.random() < 0.18)) {
+            pushTicker(`⚡ ${horse.name} surging from #${horse.rank}!`);
           }
-        } else if (roll < (boostRate + stunRate) * simDt) {
-          horse.stunTimer = 1.0;
-          horse.stunStartTime = state.elapsedTime;
-          horse.vx = 0;
-          horse.boostTimer = 0;
-          horse.boostMultiplier = 1;
-          horse.eventCooldown = randRange(2.4, 3.8);
-          if (horse.rank <= 8 || Math.random() < 0.2) {
-            pushTicker(`💫 ${horse.name} stumbled, slowed 1s!`, "stun");
-          }
-          continue;
-        } else if (
-          aliveCount > state.topK &&
-          progress > 0.12 &&
-          roll < (boostRate + stunRate + dnfRate) * simDt
-        ) {
-          horse.status = "dnf";
-          horse.dnfStartTime = state.elapsedTime;
-          horse.vx = 0;
-          horse.boostTimer = 0;
-          horse.stunTimer = 0;
-          state.dnfCount += 1;
-          aliveCount -= 1;
-          if (horse.rank <= 12 || Math.random() < 0.35) {
-            pushTicker(`🪨 ${horse.name} pulled up (DNF)!`, "dnf");
-          }
-          continue;
         }
       }
 
-      const desiredSpeed = horse.targetSpeed * horse.boostMultiplier * launchRamp;
-      const lerpRate = horse.vx < desiredSpeed ? 2.6 : 4.2;
+      // Smooth Duck-Racing wave + full cohesion tether (no early-finish assist for leaders)
+      const smoothWave =
+        0.14 * Math.sin(state.elapsedTime * horse.waveFreq1 + horse.wavePhase1) +
+        0.08 * Math.sin(state.elapsedTime * horse.waveFreq2 + horse.wavePhase2);
+      const cohesionWeight = progress < 0.60 ? 1.0 : progress < 0.65 ? (0.65 - progress) / 0.05 : 0;
+      const tetherFactor = clamp(
+        1 + ((meanX - horse.x) / (state.trackLength * 0.18)) * 0.22 * cohesionWeight,
+        0.84,
+        1.18
+      );
+
+      const desiredSpeed =
+        (baseSpeed * (1 + smoothWave) * 0.55 + horse.targetSpeed * 0.45) *
+        tetherFactor *
+        horse.boostMultiplier *
+        launchRamp;
+
+      const lerpRate = horse.vx < desiredSpeed ? 2.2 : 3.2;
       horse.vx += (desiredSpeed - horse.vx) * Math.min(1, lerpRate * simDt);
+
+      const prevX = horse.x;
       horse.x += horse.vx * simDt;
 
+      if (horse.animator) {
+        horse.animator.setState(horse.boostTimer > 0 ? "boost" : "run");
+        const baseScale = clamp(horse.vx / Math.max(1, baseSpeed), 0.35, 1.5) * 0.85;
+        horse.animator.update(simDt, horse.boostTimer > 0 ? baseScale * 1.15 : baseScale);
+      }
+
+      // Sub-frame finish-line interpolation
       if (horse.x >= state.trackLength) {
+        const frac = clamp((state.trackLength - prevX) / Math.max(0.0001, horse.x - prevX), 0, 1);
         horse.status = "finished";
-        horse.finishTime = state.elapsedTime;
-        state.finishedBots.push(horse);
+        horse.finishTime = prevElapsed + simDt * frac;
+        newlyFinished.push(horse);
+      }
+    }
 
+    state.stunnedCount = stunnedNow;
+
+    if (newlyFinished.length > 0) {
+      newlyFinished.sort((a, b) => a.finishTime - b.finishTime);
+      for (let i = 0; i < newlyFinished.length; i++) {
+        const fin = newlyFinished[i];
+        state.finishedBots.push(fin);
+        if (state.finishedBots.length === 1) {
+          state.photoFinishTimer = 0.65;
+          spawnConfettiBurst();
+        }
         if (state.finishedBots.length <= state.topK) {
-          pushTicker(
-            `🏁 #${state.finishedBots.length} ${horse.name} crossed the wire (${horse.finishTime.toFixed(2)}s)!`,
-            "finish"
-          );
+          pushTicker(`🏁 #${state.finishedBots.length} ${fin.name} (${fin.finishTime.toFixed(2)}s)!`);
         }
-
-        if (state.finishedBots.length >= state.topK && state.phase === "running") {
-          state.phase = "slowmo";
-          state.slowmoTimer = 1.05;
-        }
+      }
+      if (state.finishedBots.length >= state.topK && state.phase === "running") {
+        state.phase = "slowmo";
+        state.slowmoTimer = 1.25;
       }
     }
 
@@ -747,11 +1037,11 @@
         0,
         maxCameraX
       );
-      state.cameraX += (targetCamX - state.cameraX) * Math.min(1, 5.5 * dt);
+      state.cameraX += (targetCamX - state.cameraX) * Math.min(1, 5.8 * rawDt);
     }
 
     if (state.phase === "slowmo") {
-      state.slowmoTimer -= dt;
+      state.slowmoTimer -= rawDt;
       if (state.slowmoTimer <= 0) {
         state.phase = "finished";
         syncStartButtonState();
@@ -771,13 +1061,17 @@
       ? Math.min(100, Math.round((leader.x / state.trackLength) * 100))
       : 0;
 
-    hudLeaderName.textContent = leader ? `TOP 1: ${leader.name}` : "TOP 1: —";
+    hudLeaderName.textContent = leader ? `LEAD: ${leader.name}` : "LEAD: —";
     hudLeaderPct.textContent = `${progressPct}%`;
     hudProgressFill.style.width = `${progressPct}%`;
 
-    const activeCount = state.bots.length - state.dnfCount;
-    hudActive.textContent = `${activeCount}/${state.bots.length}`;
-    hudDnf.textContent = `🪨 ${state.dnfCount}`;
+    bottomProgressFill.style.width = `${progressPct}%`;
+    bottomProgressDot.style.left = `${progressPct}%`;
+    bottomPct.textContent = `${progressPct}%`;
+
+    const activeCount = Math.max(0, state.bots.length - state.stunnedCount);
+    hudActive.textContent = `${activeCount} / ${state.bots.length}`;
+    hudStunned.textContent = `☄️ ${state.stunnedCount}`;
 
     const count = Math.min(5, state.rankedBots.length);
     for (let i = 0; i < 5; i++) {
@@ -790,9 +1084,8 @@
       const pct = Math.min(100, Math.round((horse.x / state.trackLength) * 100));
       let statusText = `${pct}%`;
       if (horse.status === "finished") statusText = `🏁 ${horse.finishTime.toFixed(1)}s`;
-      else if (horse.status === "dnf") statusText = "🪨 DNF";
       else if (horse.boostTimer > 0) statusText = `⚡ ${pct}%`;
-      else if (horse.stunTimer > 0) statusText = `💫 ${pct}%`;
+      else if (horse.stunTimer > 0 || horse.meteorImpactTimer > 0) statusText = `☄️ ${pct}%`;
 
       row.li.classList.remove("is-hidden");
       row.dot.style.backgroundColor = horse.color;
@@ -807,12 +1100,12 @@
       return;
     }
 
-    const dt = lastFrameTime ? Math.min((now - lastFrameTime) / 1000, 0.05) : 0.016;
+    const rawDt = lastFrameTime ? Math.min((now - lastFrameTime) / 1000, 0.05) : 0.016;
     lastFrameTime = now;
 
-    stepSimulation(dt);
-    hudUpdateAccumulator += dt;
-    if (hudUpdateAccumulator >= 0.09) {
+    stepSimulation(rawDt);
+    hudUpdateAccumulator += rawDt;
+    if (hudUpdateAccumulator >= 0.08) {
       hudUpdateAccumulator = 0;
       updateHUD();
     }
@@ -856,14 +1149,14 @@
             parsed.shift();
           }
         }
-      } catch (err) {
-        importStatus.textContent = "Failed to read file! Please check the JSON/CSV format.";
+      } catch (_) {
+        importStatus.textContent = "Failed to read file! Please check JSON/CSV format.";
         return;
       }
 
       parsed = parsed.slice(0, 200);
       if (parsed.length < 2) {
-        importStatus.textContent = "File must contain at least 2 valid horses.";
+        importStatus.textContent = "File must contain at least 2 valid entries.";
         return;
       }
 
@@ -888,6 +1181,39 @@
   // Event Listeners
   btnToggleLb.addEventListener("click", () => {
     hudLeaderboard.classList.toggle("is-collapsed");
+  });
+
+  btnSpeedToggle.addEventListener("click", () => {
+    state.speedMultiplier = state.speedMultiplier === 1 ? 2 : 1;
+    syncSpeedUI();
+    pushTicker(`⏩ Speed set to ${state.speedMultiplier}x`);
+  });
+
+  chkEnableBoost.addEventListener("change", readConfigFromUI);
+  chkEnableMeteor.addEventListener("change", readConfigFromUI);
+  chkLowFx.addEventListener("change", () => {
+    readConfigFromUI();
+    if (state.phase === "idle" || state.phase === "paused" || state.phase === "finished") {
+      renderStaticFrame();
+    }
+  });
+
+  countPresetBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      idMode = "auto";
+      modeTabs.forEach((t) => t.classList.toggle("is-active", t.dataset.mode === "auto"));
+      modePanes.forEach((p) => p.classList.toggle("is-active", p.dataset.pane === "auto"));
+      inputBotCount.value = btn.dataset.count;
+      updatePrefixPreview();
+      updateSetupPreview();
+    });
+  });
+
+  durationPresetBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      inputDuration.value = btn.dataset.duration;
+      syncPresetHighlights();
+    });
   });
 
   chkExcludeWinners.addEventListener("change", () => {
@@ -925,12 +1251,9 @@
       idMode = tab.dataset.mode;
       modeTabs.forEach((t) => t.classList.toggle("is-active", t === tab));
       modePanes.forEach((p) => p.classList.toggle("is-active", p.dataset.pane === idMode));
-
       if (idMode === "manual") {
         const manual = parseManualNames();
-        if (manual.length >= 2) {
-          inputBotCount.value = String(manual.length);
-        }
+        if (manual.length >= 2) inputBotCount.value = String(manual.length);
       } else if (idMode === "import" && importedNames.length >= 2) {
         inputBotCount.value = String(importedNames.length);
       }
@@ -941,8 +1264,7 @@
 
   presetBtns.forEach((btn) => {
     btn.addEventListener("click", () => {
-      const k = parseInt(btn.dataset.k, 10);
-      inputTopK.value = String(k);
+      inputTopK.value = btn.dataset.k;
       updateSetupPreview();
     });
   });
@@ -957,6 +1279,8 @@
     updateSetupPreview();
   });
 
+  inputDuration.addEventListener("input", syncPresetHighlights);
+
   inputPrefix.addEventListener("input", () => {
     updatePrefixPreview();
     updateSetupPreview();
@@ -964,7 +1288,7 @@
 
   inputManualList.addEventListener("input", () => {
     const manual = parseManualNames();
-    manualCountHint.textContent = `${manual.length} valid lines (auto-updates total horse count)`;
+    manualCountHint.textContent = `${manual.length} valid lines (auto-updates total count)`;
     if (idMode === "manual" && manual.length >= 2) {
       inputBotCount.value = String(manual.length);
     }
@@ -987,19 +1311,24 @@
   });
 
   btnSetupStart.addEventListener("click", startRace);
-  btnHeaderStart.addEventListener("click", startRace);
+  btnHeaderStart.addEventListener("click", toggleStartPause);
   btnHeaderReset.addEventListener("click", () => resetRace(false));
+
   btnSetupReset.addEventListener("click", () => {
     idMode = "auto";
     importedNames = [];
     excludedList = [];
     state.round = 1;
-    inputBotCount.value = "80";
+    state.speedMultiplier = 1;
+    inputBotCount.value = "100";
     inputDuration.value = "20";
     inputPrefix.value = "#";
     inputTopK.value = "3";
     inputManualList.value = "";
-    manualCountHint.textContent = "0 valid lines (auto-updates total horse count)";
+    chkEnableBoost.checked = true;
+    chkEnableMeteor.checked = true;
+    chkLowFx.checked = false;
+    manualCountHint.textContent = "0 valid lines (auto-updates total count)";
     importStatus.textContent = "No file loaded yet (supports JSON array or CSV column).";
     modeTabs.forEach((t) => t.classList.toggle("is-active", t.dataset.mode === "auto"));
     modePanes.forEach((p) => p.classList.toggle("is-active", p.dataset.pane === "auto"));
@@ -1008,22 +1337,13 @@
     prepareRace();
   });
 
-  btnResultReplay.addEventListener("click", startNextRoundFromResult);
   btnResultSetup.addEventListener("click", () => {
-    if (chkExcludeWinners.checked && pendingWinnerExcludes.size > 0) {
-      const existingNorm = new Set(excludedList.map(normalizeKey));
-      pendingWinnerExcludes.forEach((name) => {
-        const norm = normalizeKey(name);
-        if (!existingNorm.has(norm)) {
-          existingNorm.add(norm);
-          excludedList.push(name);
-        }
-      });
-      syncExcludeUI(true);
-    }
-    state.round += 1;
-    resetRace(true);
+    resultModal.classList.add("is-hidden");
+    setupPanel.classList.remove("is-hidden");
+    updateSetupPreview();
   });
+  btnResultRaceAgain.addEventListener("click", raceAgainSameRoster);
+  btnResultNextRound.addEventListener("click", startNextRoundRemoveWinners);
 
   window.addEventListener("resize", () => {
     clearTimeout(resizeTimer);
@@ -1033,6 +1353,13 @@
   // Init
   initLeaderboardPool();
   HorseRenderer.syncViewport(canvas, ctx, hudTopEl);
+  if (typeof HorseRenderer.onAtlasReady === "function") {
+    HorseRenderer.onAtlasReady(() => {
+      if (state.phase === "idle" || state.phase === "paused" || state.phase === "finished") {
+        renderStaticFrame();
+      }
+    });
+  }
   syncExcludeUI(true);
   updatePrefixPreview();
   prepareRace();
