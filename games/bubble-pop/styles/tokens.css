@@ -1,0 +1,33 @@
+:root {
+  --bg-a: #ebf7ff;
+  --bg-b: #f3fcf8;
+  --bg-c: #eef5ff;
+  --card: #ffffff;
+  --card-border: rgba(148, 163, 184, 0.28);
+  --card-shadow: 0 10px 30px -14px rgba(15, 23, 42, 0.12), 0 2px 6px rgba(15, 23, 42, 0.04);
+  --ink: #0f172a;
+  --ink-soft: #475569;
+  --ink-muted: #94a3b8;
+  --teal: #0284c7;
+  --teal-bright: #0ea5e9;
+  --teal-soft: #e0f2fe;
+  --emerald: #059669;
+  --emerald-soft: #d1fae5;
+  --amber: #d97706;
+  --amber-bright: #f59e0b;
+  --amber-soft: #fef3c7;
+  --coral: #f97316;
+  --coral-deep: #ea580c;
+  --coral-soft: #ffedd5;
+  --danger: #e11d48;
+  --danger-soft: #ffe4e6;
+  --indigo: #4f46e5;
+  --indigo-soft: #e0e7ff;
+  --slot-bg: #f1f5f9;
+  --slot-border: #e2e8f0;
+  --radius-lg: 18px;
+  --radius-md: 12px;
+  --radius-pill: 999px;
+  --font-display: 'Fredoka', 'Nunito', ui-rounded, 'Segoe UI', system-ui, sans-serif;
+  --font-body: 'Nunito', 'Segoe UI', system-ui, -apple-system, sans-serif;
+}

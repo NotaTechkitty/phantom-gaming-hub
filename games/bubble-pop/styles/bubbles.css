@@ -1,0 +1,619 @@
+/* ==================== AMBIENT FLOATING SOAP BUBBLES ==================== */
+.ambient-bubbles {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 0;
+}
+
+body.low-fx .ambient-bubbles {
+  display: none;
+}
+
+.ambient-bubble {
+  position: absolute;
+  bottom: -110px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 30% 28%, rgba(255, 255, 255, 0.78) 0%, rgba(224, 242, 254, 0.25) 32%, rgba(167, 243, 208, 0.14) 68%, rgba(244, 114, 182, 0.18) 100%);
+  border: 1.5px solid rgba(255, 255, 255, 0.72);
+  box-shadow: inset 0 0 12px rgba(255, 255, 255, 0.52);
+  opacity: 0;
+  animation: ambientRise var(--dur, 18s) linear var(--delay, 0s) infinite;
+  will-change: transform, opacity;
+}
+
+.ambient-bubble::after {
+  content: "";
+  position: absolute;
+  width: 28%;
+  height: 16%;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.85);
+  top: 16%;
+  left: 18%;
+  transform: rotate(-30deg);
+}
+
+@keyframes ambientRise {
+  0%   { transform: translate3d(0, 0, 0) scale(0.85); opacity: 0; }
+  10%  { opacity: 0.62; }
+  50%  { transform: translate3d(var(--drift-x, 18px), -55vh, 0) scale(1); opacity: 0.52; }
+  90%  { opacity: 0.35; }
+  100% { transform: translate3d(calc(var(--drift-x, 18px) * -0.6), -118vh, 0) scale(1.08); opacity: 0; }
+}
+
+/* ==================== STAGE TWIST TOAST ==================== */
+.twist-overlay {
+  position: absolute;
+  inset: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 6;
+}
+
+.twist-overlay.show {
+  display: flex;
+}
+
+.twist-pill {
+  font-family: var(--font-display);
+  font-size: clamp(1.1rem, 2.4vw, 1.7rem);
+  font-weight: 700;
+  padding: 12px 26px;
+  border-radius: var(--radius-pill);
+  color: #ffffff;
+  background: linear-gradient(135deg, #059669, #0284c7);
+  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.25);
+  border: 3px solid rgba(255, 255, 255, 0.85);
+  animation: popScale 0.3s cubic-bezier(0.2, 1.3, 0.4, 1);
+  text-align: center;
+}
+
+.twist-pill.danger {
+  background: linear-gradient(135deg, #f97316, #e11d48);
+}
+
+/* ==================== BUBBLES GRID + FX CANVAS ==================== */
+.grid-stage-wrap {
+  position: relative;
+  border-radius: 14px;
+  padding: 6px;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background:
+    radial-gradient(circle at 20% 20%, rgba(186, 230, 253, 0.25), transparent 45%),
+    radial-gradient(circle at 82% 80%, rgba(167, 243, 208, 0.24), transparent 48%),
+    linear-gradient(180deg, rgba(248, 250, 252, 0.7), rgba(241, 245, 249, 0.5));
+  border: 1px solid rgba(226, 232, 240, 0.85);
+  overflow: hidden;
+  will-change: transform;
+}
+
+.grid-stage-wrap.wave-shake-soft {
+  animation: waveShakeSoft 0.16s ease-out;
+}
+
+.grid-stage-wrap.wave-shake-over {
+  animation: waveShakeOver 0.3s ease-out;
+  border-color: #fb923c;
+}
+
+.grid-stage-wrap.splash-flash::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 14px;
+  background: radial-gradient(circle at 50% 50%, rgba(251, 146, 60, 0.22), rgba(254, 215, 170, 0.08) 65%, transparent);
+  pointer-events: none;
+  z-index: 5;
+  animation: splashFlashFade 0.36s ease-out forwards;
+}
+
+.bubbles-grid {
+  --bubble-size: 48px;
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+  align-items: center;
+  justify-content: center;
+  align-content: safe center;
+  padding: 20px 12px 14px;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  position: relative;
+  z-index: 2;
+}
+
+.bubbles-grid.focus-mode {
+  gap: 10px;
+  padding: 24px 14px 16px;
+}
+
+.bubbles-grid.has-winners {
+  gap: 16px 12px;
+  padding: 28px 16px 18px;
+}
+
+.bubbles-grid.compact-grid {
+  gap: 4px;
+  padding: 16px 8px 12px;
+}
+
+@media (max-width: 720px) {
+  .bubbles-grid.compact-grid {
+    gap: 2px;
+    padding: 14px 4px 10px;
+  }
+}
+
+.bubbles-grid.compact-grid.has-winners {
+  gap: 14px 8px;
+  padding: 24px 12px 14px;
+}
+
+#fxCanvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 7;
+}
+
+.bubble {
+  --b-hi: #e0f2fe;
+  --b-mid: #7dd3fc;
+  --b-deep: #0ea5e9;
+  --b-rim: #0284c7;
+  --b-ink: #082f49;
+  position: relative;
+  width: var(--bubble-size, 48px);
+  height: var(--bubble-size, 48px);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: calc(var(--bubble-size, 48px) * 0.34);
+  user-select: none;
+  contain: style;
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease, background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+  cursor: pointer;
+}
+
+.bubble.alive {
+  color: var(--b-ink);
+  background:
+    radial-gradient(circle at 28% 24%, rgba(255, 255, 255, 0.95) 0%, var(--b-hi) 18%, var(--b-mid) 56%, var(--b-deep) 100%),
+    conic-gradient(from 40deg, rgba(255, 255, 255, 0.35), rgba(244, 114, 182, 0.25), rgba(103, 232, 249, 0.28), rgba(253, 224, 71, 0.22), rgba(255, 255, 255, 0.35));
+  border: 2px solid color-mix(in srgb, var(--b-rim) 68%, white);
+  box-shadow:
+    inset -3px -5px 9px rgba(15, 23, 42, 0.11),
+    inset 3px 3px 8px rgba(255, 255, 255, 0.8),
+    inset -2px 2px 6px rgba(244, 114, 182, 0.22),
+    0 4px 10px -4px rgba(15, 23, 42, 0.22);
+}
+
+.bubble.alive::after {
+  content: "";
+  position: absolute;
+  width: 28%;
+  height: 16%;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.84);
+  top: 14%;
+  left: 17%;
+  transform: rotate(-30deg);
+  pointer-events: none;
+}
+
+.bubble.alive::before {
+  content: "";
+  position: absolute;
+  width: 11%;
+  height: 11%;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.65);
+  bottom: 18%;
+  right: 19%;
+  pointer-events: none;
+}
+
+.bubble.alive:hover {
+  transform: scale(1.1);
+  z-index: 3;
+}
+
+.bubble.wobble {
+  will-change: transform;
+  animation: wobbleBubble 0.36s ease;
+}
+
+.bubble.scanning {
+  transform: scale(1.15);
+  outline: 3px solid #38bdf8;
+  outline-offset: 2px;
+  filter: brightness(1.08);
+  z-index: 3;
+}
+
+.bubble.popping-burst {
+  will-change: transform, opacity;
+  animation: burstPopSoap 0.65s cubic-bezier(0.24, 1.15, 0.45, 1) forwards;
+  z-index: 5;
+}
+
+.bubble.popping-burst.over {
+  outline: 3px solid rgba(249, 115, 22, 0.9);
+  outline-offset: 1px;
+}
+
+.bubble.popped {
+  background: var(--slot-bg);
+  border: 1.5px solid var(--slot-border);
+  color: var(--ink-muted);
+  box-shadow: inset 0 2px 4px rgba(15, 23, 42, 0.06);
+  font-weight: 600;
+  opacity: 0.72;
+  cursor: default;
+}
+
+.bubble.popped.recent {
+  background: #fff7ed;
+  border: 1.8px dashed #fb923c;
+  color: #c2410c;
+  opacity: 1;
+  font-weight: 700;
+}
+
+/* ==================== GOLDEN SUNBURST + HEARTBEAT GLOW (GPU-ONLY) ==================== */
+.bubble.winner-glow,
+.detail-bubble-chip.winner-glow {
+  position: relative;
+  z-index: 4;
+  overflow: visible;
+  border-color: #d97706 !important;
+  box-shadow:
+    0 0 0 2.5px #facc15,
+    0 0 0 4.5px rgba(217, 119, 6, 0.72),
+    inset -3px -5px 9px rgba(15, 23, 42, 0.11),
+    inset 3px 3px 8px rgba(255, 255, 255, 0.85);
+}
+
+/* Keep number text crisp above decorations */
+.winner-code-label {
+  position: relative;
+  z-index: 3;
+  pointer-events: none;
+}
+
+/* Heartbeat double-beat ring (transform + opacity only) */
+.heartbeat-ring {
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  border: 2.5px solid #f59e0b;
+  box-shadow: 0 0 12px 2px rgba(250, 204, 21, 0.65);
+  pointer-events: none;
+  z-index: 1;
+  will-change: transform, opacity;
+  animation: heartbeatLubDub 1.65s cubic-bezier(0.25, 0.8, 0.25, 1) infinite;
+}
+
+.winner-tier-compact .heartbeat-ring {
+  inset: -4px;
+  border-width: 2px;
+  animation-name: heartbeatLubDubCompact;
+}
+
+/* Thin expanding wave synced with Beat 2 (42% -> 92%) */
+.heartbeat-wave {
+  position: absolute;
+  inset: -5px;
+  border-radius: 50%;
+  border: 1.8px solid #facc15;
+  pointer-events: none;
+  z-index: 0;
+  will-change: transform, opacity;
+  animation: heartbeatWave 1.65s ease-out infinite;
+}
+
+/* Sunburst Rays (Tier 2 only: Focus / WinnersModal / Ultimate Survivor) */
+.sunburst-rays {
+  position: absolute;
+  inset: -52%;
+  border-radius: 50%;
+  background: conic-gradient(
+    from 0deg,
+    rgba(250, 204, 21, 0.48) 0deg 14deg,
+    transparent 14deg 30deg,
+    rgba(245, 158, 11, 0.42) 30deg 44deg,
+    transparent 44deg 60deg,
+    rgba(250, 204, 21, 0.48) 60deg 74deg,
+    transparent 74deg 90deg,
+    rgba(245, 158, 11, 0.42) 90deg 104deg,
+    transparent 104deg 120deg,
+    rgba(250, 204, 21, 0.48) 120deg 134deg,
+    transparent 134deg 150deg,
+    rgba(245, 158, 11, 0.42) 150deg 164deg,
+    transparent 164deg 180deg,
+    rgba(250, 204, 21, 0.48) 180deg 194deg,
+    transparent 194deg 210deg,
+    rgba(245, 158, 11, 0.42) 210deg 224deg,
+    transparent 224deg 240deg,
+    rgba(250, 204, 21, 0.48) 240deg 254deg,
+    transparent 254deg 270deg,
+    rgba(245, 158, 11, 0.42) 270deg 284deg,
+    transparent 284deg 300deg,
+    rgba(250, 204, 21, 0.48) 300deg 314deg,
+    transparent 314deg 330deg,
+    rgba(245, 158, 11, 0.42) 330deg 344deg,
+    transparent 344deg 360deg
+  );
+  -webkit-mask-image: radial-gradient(circle, rgba(0, 0, 0, 0.95) 36%, rgba(0, 0, 0, 0.45) 62%, transparent 74%);
+  mask-image: radial-gradient(circle, rgba(0, 0, 0, 0.95) 36%, rgba(0, 0, 0, 0.45) 62%, transparent 74%);
+  pointer-events: none;
+  z-index: -1;
+  will-change: transform;
+  animation: sunburstRotate 12s linear infinite;
+}
+
+/* Floating SVG Crown */
+.winner-crown {
+  position: absolute;
+  top: -36%;
+  left: 50%;
+  width: 58%;
+  height: auto;
+  transform: translate3d(-50%, 0, 0);
+  pointer-events: none;
+  z-index: 6;
+  will-change: transform;
+  animation: crownBob 1.65s ease-in-out infinite;
+}
+
+/* 4-Point Sparkles (pure CSS clip-path) */
+.winner-sparkle {
+  position: absolute;
+  width: 11px;
+  height: 11px;
+  background: radial-gradient(circle, #ffffff 15%, #fef08a 55%, #f59e0b 100%);
+  clip-path: polygon(50% 0%, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0% 50%, 38% 38%);
+  pointer-events: none;
+  z-index: 5;
+  will-change: transform, opacity;
+  animation: sparkleTwinkle 1.6s ease-in-out infinite;
+}
+
+.winner-tier-compact .winner-sparkle {
+  width: 8px;
+  height: 8px;
+}
+
+.winner-sparkle.sp-1 { top: -4px; right: -4px; animation-delay: 0s; }
+.winner-sparkle.sp-2 { bottom: -4px; left: -4px; animation-delay: 0.55s; }
+.winner-sparkle.sp-3 { top: 14%; left: -7px; animation-delay: 0.25s; }
+.winner-sparkle.sp-4 { bottom: 12%; right: -7px; animation-delay: 0.9s; }
+
+@keyframes sunburstRotate {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes heartbeatLubDub {
+  0%   { transform: scale(1); opacity: 0.45; }
+  14%  { transform: scale(1.16); opacity: 0.92; }
+  28%  { transform: scale(1.05); opacity: 0.58; }
+  42%  { transform: scale(1.26); opacity: 1; }
+  70%  { transform: scale(1.02); opacity: 0.52; }
+  100% { transform: scale(1); opacity: 0.45; }
+}
+
+@keyframes heartbeatLubDubCompact {
+  0%   { transform: scale(1); opacity: 0.45; }
+  14%  { transform: scale(1.08); opacity: 0.9; }
+  28%  { transform: scale(1.02); opacity: 0.58; }
+  42%  { transform: scale(1.13); opacity: 1; }
+  70%  { transform: scale(1.01); opacity: 0.5; }
+  100% { transform: scale(1); opacity: 0.45; }
+}
+
+@keyframes heartbeatWave {
+  0%, 38% { transform: scale(1); opacity: 0; }
+  44%     { transform: scale(1.08); opacity: 0.85; }
+  92%     { transform: scale(1.52); opacity: 0; }
+  100%    { transform: scale(1.52); opacity: 0; }
+}
+
+@keyframes crownBob {
+  0%, 100% { transform: translate3d(-50%, 0, 0) scale(1); }
+  14%      { transform: translate3d(-50%, -2px, 0) scale(1.05); }
+  42%      { transform: translate3d(-50%, -4px, 0) scale(1.1); }
+  70%      { transform: translate3d(-50%, 0, 0) scale(1); }
+}
+
+@keyframes sparkleTwinkle {
+  0%, 100% { transform: scale(0.45) rotate(0deg); opacity: 0.35; }
+  50%      { transform: scale(1.15) rotate(22deg); opacity: 1; }
+}
+
+/* Low-FX & Reduced Motion: static golden double ring + crown only */
+body.low-fx .sunburst-rays,
+body.low-fx .heartbeat-ring,
+body.low-fx .heartbeat-wave,
+body.low-fx .winner-crown,
+body.low-fx .winner-sparkle {
+  animation: none !important;
+}
+
+body.low-fx .heartbeat-wave {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sunburst-rays,
+  .heartbeat-ring,
+  .heartbeat-wave,
+  .winner-crown,
+  .winner-sparkle {
+    animation: none !important;
+  }
+
+  .heartbeat-wave {
+    display: none;
+  }
+}
+
+.bubble.search-hit {
+  outline: 3.5px solid #4f46e5 !important;
+  outline-offset: 2px;
+  transform: scale(1.16) !important;
+  z-index: 5;
+  opacity: 1 !important;
+}
+
+/* Legend & progress */
+.grid-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 12px;
+  flex-wrap: wrap;
+}
+
+.legend {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--ink-soft);
+  flex-wrap: wrap;
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.dot-alive {
+  background: conic-gradient(#38bdf8, #4ade80, #facc15, #f472b6, #a78bfa, #38bdf8);
+  border: 1px solid rgba(15, 23, 42, 0.14);
+}
+
+.dot-recent {
+  background: #fff7ed;
+  border: 2px solid #f97316;
+}
+
+.dot-popped {
+  background: #e2e8f0;
+  border: 1px solid #cbd5e1;
+}
+
+.progress-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  min-width: 210px;
+  max-width: 440px;
+}
+
+.progress-track {
+  flex: 1;
+  height: 10px;
+  background: #e2e8f0;
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #0ea5e9, #f59e0b 75%, #f97316);
+  border-radius: var(--radius-pill);
+  transition: width 0.35s ease;
+}
+
+.progress-label {
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+
+/* ==================== ANIMATIONS ==================== */
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes fadeSlide {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes popScale {
+  from { opacity: 0; transform: scale(0.75); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes wobbleBubble {
+  0% { transform: scale(1); }
+  30% { transform: scale(1.16, 0.88); }
+  60% { transform: scale(0.92, 1.12); }
+  100% { transform: scale(1); }
+}
+
+@keyframes burstPopSoap {
+  0%   { transform: scale(1, 1); opacity: 1; }
+  32%  { transform: scale(1.24, 1.16); opacity: 1; filter: brightness(1.16); }
+  58%  { transform: scale(1.34, 1.38); opacity: 0.96; }
+  100% { transform: scale(0.22, 0.22); opacity: 0; }
+}
+
+@keyframes waveShakeSoft {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  30% { transform: translate3d(-2px, 1px, 0); }
+  65% { transform: translate3d(2px, -1px, 0); }
+}
+
+@keyframes waveShakeOver {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  20% { transform: translate3d(-5px, 2px, 0); }
+  45% { transform: translate3d(5px, -3px, 0); }
+  72% { transform: translate3d(-3px, 2px, 0); }
+}
+
+@keyframes splashFlashFade {
+  0% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@keyframes popChipIn {
+  from { opacity: 0; transform: scale(0.5); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes winnerFloat {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(0, -3px, 0) scale(1.05); }
+}

@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>OutNumber: Bubble Pop</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles/tokens.css" />
+  <link rel="stylesheet" href="./styles/layout.css" />
+  <link rel="stylesheet" href="./styles/bubbles.css" />
+  <link rel="stylesheet" href="./styles/modals.css" />
+</head>
+<body>
+  <!-- Ambient Background Soap Bubbles -->
+  <div class="ambient-bubbles" id="ambientBubbles" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <!-- TOP BAR -->
+    <header class="topbar">
+      <div class="brand-group">
+        <div class="brand-orb" aria-hidden="true"></div>
+        <h1 class="brand-title">OUTNUMBER: BUBBLE POP</h1>
+        <span class="badge badge-slate" id="badgePool">1–100</span>
+        <span class="badge badge-outline" id="badgeTarget">TARGET K: 10</span>
+        <span class="badge badge-over hidden-panel" id="badgeActual">ACTUAL: 10</span>
+      </div>
+      <div class="top-actions">
+        <button class="btn-ghost" id="btnSetup" type="button" title="Game Setting">⚙ Setting</button>
+        <button class="btn-ghost" id="btnAuto" type="button" title="Auto Batch Drop until Target K">▶ Auto</button>
+        <button class="btn-ghost" id="btnReset" type="button" title="Reset Session">↻ Reset</button>
+        <button class="btn-ghost btn-icon" id="btnSound" type="button" aria-label="Toggle Sound" title="Toggle Sound">🔊</button>
+      </div>
+    </header>
+
+    <!-- STATUS BAR (NO Draw tab on Desktop; Mobile-only Bubbles | Hist | Out) -->
+    <div class="statusbar">
+      <div class="segmented" role="tablist" aria-label="Mobile View Switcher">
+        <button class="seg-btn active" id="tabBubbles" data-tab="bubbles" type="button">Bubbles</button>
+        <button class="seg-btn mobile-only" id="tabHist" data-tab="hist" type="button">Hist</button>
+        <button class="seg-btn mobile-only" id="tabOut" data-tab="out" type="button">Out</button>
+      </div>
+      <div class="stat-pills">
+        <span class="stat-pill stat-alive" id="pillAlive">ALIVE: 100 / 100</span>
+        <span class="stat-pill stat-safe" id="pillSafe">SAFE CUT: 90</span>
+        <span class="stat-pill stat-max" id="pillMax">⏱ MAX CUT: 99</span>
+        <span class="stat-pill stat-round" id="pillRound">ROUND 0</span>
+      </div>
+    </div>
+
+    <!-- MAIN WORKSPACE -->
+    <div class="main-grid">
+      <!-- LEFT MAIN COLUMN -->
+      <section class="main-col" id="mainCol">
+        <!-- BUBBLES GRID CARD -->
+        <div class="card grid-card" id="panelBubbles">
+          <div class="card-header">
+            <h2 class="card-title" id="gridHeading">BUBBLES GRID</h2>
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+              <button class="btn-sm btn-emerald hidden-panel" id="btnViewWinners" type="button">🏆 View Winners</button>
+              <label class="toggle-label">
+                <span class="switch">
+                  <input type="checkbox" id="toggleFocus" checked />
+                  <span class="slider"></span>
+                </span>
+                Active Only
+              </label>
+            </div>
+          </div>
+
+          <!-- GRID + SINGLE OVERLAID CANVAS FX -->
+          <div class="grid-stage-wrap" id="gridStageWrap">
+            <div class="bubbles-grid focus-mode" id="bubblesGrid" aria-label="Number Bubbles Grid"></div>
+            <canvas id="fxCanvas" aria-hidden="true"></canvas>
+          </div>
+        </div>
+
+        <!-- BOTTOM 3-ACTION CONTROL BAR -->
+        <div class="control-dock-mobile-wrap" id="controlDock">
+          <div class="control-bar">
+            <button class="action-btn btn-batch" id="btnBatch" type="button">
+              <span class="action-title">🫧 BATCH DROP</span>
+              <span class="action-sub" id="subBatch">Random X (18–45)</span>
+            </button>
+
+            <button class="action-btn btn-single" id="btnSingle" type="button">
+              <span class="action-title">✂ SINGLE CUT</span>
+              <span class="action-sub" id="subSingle">Cut X = 1</span>
+            </button>
+
+            <button class="action-btn btn-custom-trigger" id="btnOpenCustomModal" type="button">
+              <span class="action-title">🎯 CUSTOM CUT</span>
+              <span class="action-sub" id="subCustomBtn">Max: 99</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT SIDEBAR (3 White Cards) -->
+      <aside class="sidebar" id="sidebar">
+        <!-- ROUND HISTORY -->
+        <div class="card sidebar-card" id="cardHistory">
+          <div class="card-header" style="margin-bottom:6px;">
+            <h2 class="card-title">ROUND HISTORY (<span id="histCount">0</span>)</h2>
+          </div>
+          <div class="history-list" id="historyList">
+            <div style="font-size:0.78rem;font-weight:700;color:var(--ink-muted);padding:8px 0;text-align:center;">
+              No rounds popped yet.
+            </div>
+          </div>
+          <div class="sidebar-caption">B=Batch • S=Single • C=Custom • OVER=Into K</div>
+        </div>
+
+        <!-- POPPED LIST -->
+        <div class="card sidebar-card" id="cardPopped">
+          <div class="card-header" style="margin-bottom:6px;">
+            <h2 class="card-title">POPPED LIST (<span id="poppedCount">0</span>)</h2>
+            <button class="btn-ghost hidden-panel" id="btnToggleShowAll" type="button" style="height:24px;padding:0 8px;font-size:0.7rem;">Show all</button>
+          </div>
+          <div class="search-box">
+            <span class="search-icon">🔍</span>
+            <input
+              id="searchInput"
+              class="search-input"
+              type="text"
+              inputmode="numeric"
+              pattern="[0-9]*"
+              autocomplete="off"
+              placeholder="Search #..."
+              aria-label="Search number status"
+            />
+            <button class="search-clear" id="btnClearSearch" type="button" aria-label="Clear search">✕</button>
+          </div>
+          <div class="search-status" id="searchStatus"></div>
+          <div class="popped-tags" id="poppedTags">
+            <div style="font-size:0.78rem;font-weight:700;color:var(--ink-muted);padding:6px 0;width:100%;text-align:center;">
+              All bubbles intact.
+            </div>
+          </div>
+        </div>
+
+        <!-- FAIR RNG -->
+        <div class="card sidebar-card" id="cardRng">
+          <div class="card-header" style="margin-bottom:6px;">
+            <h2 class="card-title">FAIR RNG</h2>
+            <span class="badge badge-win" style="font-size:0.66rem;padding:2px 8px;">Verified</span>
+          </div>
+          <div class="rng-row">
+            <span class="rng-shield" aria-hidden="true">🛡</span>
+            <div>
+              <div style="font-weight:800;font-size:0.82rem;">Fisher-Yates Shuffle</div>
+              <div style="font-size:0.7rem;font-weight:700;color:var(--ink-muted);">Seeded Crypto PRNG • Unbiased</div>
+            </div>
+          </div>
+          <div class="seed-box">
+            <span>Seed: <strong id="seedDisplay">--------</strong></span>
+            <button class="btn-copy-seed" id="btnCopySeed" type="button">Copy</button>
+          </div>
+          <button class="btn-ghost" id="btnExportLog" type="button" style="width:100%;height:32px;justify-content:center;font-size:0.8rem;">⬇ Export Log</button>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- SETTING MODAL -->
+  <div class="modal-backdrop" id="setupModal" role="dialog" aria-modal="true" aria-labelledby="setupTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="modal-title" id="setupTitle">⚙ Setting (Positive Integers Only)</h3>
+        <button class="close-btn" data-close="setupModal" type="button" aria-label="Close">✕</button>
+      </div>
+
+      <div class="setup-error" id="setupError"></div>
+
+      <div class="form-section" id="setupPoolSection">
+        <span class="form-label">Participant Pool & Target K <span id="lockNotice" style="color:var(--coral-deep);"></span></span>
+        <div class="radio-row">
+          <label><input type="radio" name="poolMode" value="range" checked /> Range (Min – Max)</label>
+          <label><input type="radio" name="poolMode" value="list" /> Custom List</label>
+        </div>
+
+        <div id="rangeFields">
+          <div class="preset-chips" style="margin-bottom:8px;">
+            <button class="quick-pill" data-preset="1,100,10" type="button">1–100 (K=10)</button>
+            <button class="quick-pill" data-preset="1,150,10" type="button">1–150 (K=10)</button>
+            <button class="quick-pill" data-preset="1,200,20" type="button">1–200 (K=20)</button>
+          </div>
+          <div class="form-row">
+            <div class="field">
+              <label for="inpMin">Min Number (≥ 1)</label>
+              <input id="inpMin" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" value="1" />
+            </div>
+            <div class="field">
+              <label for="inpMax">Max Number (&gt; Min, up to 200)</label>
+              <input id="inpMax" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" value="100" />
+            </div>
+          </div>
+        </div>
+
+        <div id="listFields" class="hidden-panel">
+          <div class="field">
+            <label for="inpList">Positive Integer Codes (space, comma, or newline separated)</label>
+            <textarea id="inpList" placeholder="e.g. 101, 105, 112, 208, 315..."></textarea>
+          </div>
+        </div>
+
+        <div class="form-row" style="margin-top:6px;">
+          <div class="field">
+            <label for="inpTargetK">Target K Winners (1 .. N−1)</label>
+            <input id="inpTargetK" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" value="10" />
+          </div>
+          <div class="field">
+            <label for="inpSeed">Custom Seed (optional hex/text)</label>
+            <input id="inpSeed" type="text" autocomplete="off" placeholder="Auto random" />
+          </div>
+        </div>
+      </div>
+
+      <div class="form-section">
+        <span class="form-label">Batch Drop Range</span>
+        <div class="radio-row">
+          <label><input type="radio" name="batchMode" value="smooth" checked /> Smooth (% of Safe Cut)</label>
+          <label><input type="radio" name="batchMode" value="full" /> Full Random (1 .. Safe Cut)</label>
+        </div>
+        <div class="form-row" id="batchPctFields">
+          <div class="field">
+            <label for="inpMinPct">Min % (1–100)</label>
+            <input id="inpMinPct" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" value="20" />
+          </div>
+          <div class="field">
+            <label for="inpMaxPct">Max % (Min–100)</label>
+            <input id="inpMaxPct" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" value="50" />
+          </div>
+        </div>
+      </div>
+
+      <div class="form-section">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+          <span class="form-label">Effects & Sprite Lab</span>
+          <button class="btn-ghost" id="btnShuffleColors" type="button" style="height:28px;padding:0 10px;font-size:0.74rem;" title="Randomize bright bubble colors">🎨 Shuffle Colors</button>
+        </div>
+
+        <div class="sprite-lab-box">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+            <strong style="font-size:0.8rem;color:var(--ink);">🎞 Sprite Sheet (1×6 Strip)</strong>
+            <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+              <span class="sprite-status-btn missing" id="btnSpriteBadge">Fallback: Canvas 2D</span>
+              <input id="spriteFileInput" class="sprite-file-hidden" type="file" accept="image/png,image/webp,image/gif" />
+              <button class="btn-ghost" id="btnImportSprite" type="button" style="height:28px;padding:0 10px;font-size:0.74rem;">📂 Import PNG/WebP</button>
+              <button class="btn-ghost" id="btnClearSprite" type="button" style="height:28px;padding:0 10px;font-size:0.74rem;display:none;">✕ Unload</button>
+            </div>
+          </div>
+          <div class="sprite-meta-line" id="spriteMetaLine">
+            Status: No sprite sheet loaded — using pure Canvas 2D fallback.
+          </div>
+          <div class="sprite-strip-preview hidden-panel" id="spriteStripPreview" aria-label="Sliced Sprite Sheet Frames Preview"></div>
+        </div>
+
+        <div style="display:flex;gap:8px;margin-top:4px;flex-wrap:wrap;">
+          <button class="btn-ghost" id="btnTestPopAudio" type="button" style="height:30px;padding:0 10px;font-size:0.76rem;">🔊 Test Pop</button>
+          <button class="btn-ghost" id="btnTestBloopAudio" type="button" style="height:30px;padding:0 10px;font-size:0.76rem;">🫧 Test Bubbling</button>
+          <button class="btn-ghost" id="btnTestModalBurst" type="button" style="height:30px;padding:0 10px;font-size:0.76rem;">🧪 Test Burst on Grid</button>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn-ghost" data-close="setupModal" type="button">Cancel</button>
+        <button class="btn-primary" id="btnApplySetup" type="button">Apply Setting</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CUSTOM CUT POPUP MODAL (Desktop & Mobile) -->
+  <div class="modal-backdrop bottom-sheet" id="mobileCustomModal" role="dialog" aria-modal="true" aria-labelledby="mobCustomTitle">
+    <div class="modal-card" style="max-width:440px;">
+      <div class="modal-header">
+        <h3 class="modal-title" id="mobCustomTitle">🎯 Custom Cut</h3>
+        <button class="close-btn" data-close="mobileCustomModal" type="button" aria-label="Close">✕</button>
+      </div>
+      <div style="font-size:0.84rem;font-weight:700;color:var(--ink-soft);" id="mobCustomStats">
+        Safe Cut: 90 • Max Cut: 99
+      </div>
+      <div class="form-row">
+        <input
+          id="mobCustomInput"
+          class="num-input"
+          style="width:100%;height:48px;font-size:1.3rem;"
+          type="text"
+          inputmode="numeric"
+          pattern="[0-9]*"
+          autocomplete="off"
+          placeholder="Enter positive integer X (1 .. Max)..."
+        />
+      </div>
+      <div class="quick-pills" style="justify-content:center;">
+        <button class="quick-pill" data-mob-quick="5" type="button" style="padding:8px 14px;font-size:0.85rem;">5</button>
+        <button class="quick-pill" data-mob-quick="10" type="button" style="padding:8px 14px;font-size:0.85rem;">10</button>
+        <button class="quick-pill to-k" id="btnMobQuickToK" type="button" style="padding:8px 14px;font-size:0.85rem;">To K: 90</button>
+      </div>
+      <div class="preview-line" id="mobPreviewLine" style="display:block;text-align:center;font-size:0.86rem;"></div>
+      <button class="btn-cut" id="btnMobConfirmCut" type="button" style="height:46px;font-size:1rem;width:100%;" disabled>Confirm Cut</button>
+    </div>
+  </div>
+
+  <!-- WINNERS MODAL -->
+  <div class="modal-backdrop" id="winnersModal" role="dialog" aria-modal="true" aria-labelledby="winnersModalTitle">
+    <div class="modal-card" style="max-width:620px;">
+      <div class="modal-header">
+        <h3 class="modal-title" id="winnersModalTitle">🏆 Surviving Winners</h3>
+        <button class="close-btn" data-close="winnersModal" type="button" aria-label="Close">✕</button>
+      </div>
+      <div id="winnersModalSub" style="font-size:0.86rem;font-weight:700;color:var(--ink-soft);"></div>
+      <div class="detail-pills winners-pills-stage" id="winnersListContainer" style="max-height:320px;"></div>
+      <div class="modal-footer">
+        <button class="btn-ghost" id="btnModalExport" type="button">⬇ Export Log</button>
+        <button class="btn-primary" data-close="winnersModal" type="button">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ROUND DETAIL MODAL (Replaces Draw screen) -->
+  <div class="modal-backdrop" id="roundDetailModal" role="dialog" aria-modal="true" aria-labelledby="roundDetailTitle">
+    <div class="modal-card" style="max-width:560px;">
+      <div class="modal-header">
+        <h3 class="modal-title" id="roundDetailTitle">Round Details</h3>
+        <button class="close-btn" data-close="roundDetailModal" type="button" aria-label="Close">✕</button>
+      </div>
+      <div id="roundDetailSub" style="font-size:0.84rem;font-weight:700;color:var(--ink-soft);"></div>
+      <div class="detail-bubbles-group" id="roundDetailBody"></div>
+      <div class="modal-footer">
+        <button class="btn-primary" data-close="roundDetailModal" type="button">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
