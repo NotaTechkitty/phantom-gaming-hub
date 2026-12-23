@@ -75,10 +75,14 @@ export function createUIRenderer({ el, spriteProcessor, fxEngine, getState, getU
   function updateSpriteUI() {
     const sprite = spriteProcessor.getStatus();
     if (sprite.ready) {
+      const isDefault = sprite.sourceLabel === "./bubble_splash.webp";
       el.btnSpriteBadge.className = "sprite-status-btn ready";
-      el.btnSpriteBadge.textContent = `✅ ${sprite.frames.length}F Ready`;
-      el.btnClearSprite.style.display = "inline-flex";
-      const bgTag = sprite.whiteKeyed ? " • White BG keyed" : " • Transparent PNG";
+      el.btnSpriteBadge.textContent = isDefault
+        ? `✅ ${sprite.frames.length}F Default`
+        : `✅ ${sprite.frames.length}F Custom`;
+      el.btnClearSprite.style.display = isDefault ? "none" : "inline-flex";
+      el.btnClearSprite.textContent = "✕ Reset Default";
+      const bgTag = sprite.whiteKeyed ? " • White BG keyed" : " • Transparent";
       el.spriteMetaLine.innerHTML =
         `<strong>Ready:</strong> ${sprite.sourceLabel} — <strong>${sprite.frames.length} frames</strong> via <em>${sprite.sliceMethod}</em>${bgTag} • Cell: ${sprite.cellSize}×${sprite.cellSize}px`;
       el.spriteStripPreview.classList.remove("hidden-panel");

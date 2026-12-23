@@ -22,6 +22,8 @@ const el = {
   badgeTarget: document.getElementById("badgeTarget"),
   badgeActual: document.getElementById("badgeActual"),
   btnSetup: document.getElementById("btnSetup"),
+  btnHelper: document.getElementById("btnHelper"),
+  helperModal: document.getElementById("helperModal"),
   btnAuto: document.getElementById("btnAuto"),
   btnReset: document.getElementById("btnReset"),
   btnSound: document.getElementById("btnSound"),
@@ -661,6 +663,7 @@ function bindEvents() {
   });
 
   el.btnSetup.addEventListener("click", openSetupModal);
+  el.btnHelper.addEventListener("click", () => el.helperModal.classList.add("open"));
   el.btnAuto.addEventListener("click", toggleAuto);
   el.btnReset.addEventListener("click", resetGame);
   el.btnSound.addEventListener("click", () => {
@@ -744,8 +747,8 @@ function bindEvents() {
   });
   el.btnClearSprite.addEventListener("click", () => {
     spriteProcessor.clearSpriteSheet();
-    ui.updateSpriteUI();
-    showToast("Sprite sheet unloaded — reverted to Canvas 2D fallback.");
+    tryAutoLoadDefaultSprite();
+    showToast("Reverted to default bubble_splash.webp sprite!");
   });
 
   el.btnShuffleColors.addEventListener("click", () => {

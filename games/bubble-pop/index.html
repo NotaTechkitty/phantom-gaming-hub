@@ -28,6 +28,7 @@
       </div>
       <div class="top-actions">
         <button class="btn-ghost" id="btnSetup" type="button" title="Game Setting">⚙ Setting</button>
+        <button class="btn-ghost" id="btnHelper" type="button" title="How to Set Up & Play">📖 Helper</button>
         <button class="btn-ghost" id="btnAuto" type="button" title="Auto Batch Drop until Target K">▶ Auto</button>
         <button class="btn-ghost" id="btnReset" type="button" title="Reset Session">↻ Reset</button>
         <button class="btn-ghost btn-icon" id="btnSound" type="button" aria-label="Toggle Sound" title="Toggle Sound">🔊</button>
@@ -330,6 +331,50 @@
       <div class="detail-bubbles-group" id="roundDetailBody"></div>
       <div class="modal-footer">
         <button class="btn-primary" data-close="roundDetailModal" type="button">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- HELPER MINI NOTEBOOK MODAL -->
+  <div class="modal-backdrop" id="helperModal" role="dialog" aria-modal="true" aria-labelledby="helperTitle">
+    <div class="modal-card notebook-modal-card">
+      <div class="notebook-rings" aria-hidden="true">
+        <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+      </div>
+      <div class="notebook-header">
+        <h3 class="modal-title" id="helperTitle">📖 Mini Playbook — Setting & Rules</h3>
+        <button class="close-btn" data-close="helperModal" type="button" aria-label="Close">✕</button>
+      </div>
+      <div class="notebook-paper">
+        <section class="notebook-section">
+          <div class="notebook-tag">1. ⚙ Setting Up Your Game</div>
+          <ul>
+            <li><strong>Pool Mode:</strong> Choose <em>Range (Min–Max)</em> up to <strong>200 bubbles</strong> (presets: <code>1–100</code>, <code>1–150</code>, <code>1–200</code>) or paste a <em>Custom List</em> of positive integers.</li>
+            <li><strong>Target K Winners:</strong> Set how many surviving bubbles win (<code>1 .. N−1</code>).</li>
+            <li><strong>Custom Seed:</strong> Optional hex/text seed for reproducible <em>Fisher–Yates</em> shuffles (auto-generated if blank).</li>
+            <li><strong>Batch Drop Range:</strong> Use <em>Smooth (% of Safe Cut)</em> (e.g. 20%–50%) or <em>Full Random</em> (<code>1 .. Safe Cut</code>).</li>
+            <li><strong>Sprite Sheet:</strong> Uses <code>bubble_splash.webp</code> by default; you can import any custom <code>1×6</code> PNG/WebP strip in Setting.</li>
+            <li><em>Note:</em> Pool, Target K, and Seed lock after Round 1 until you click <strong>↻ Reset</strong>.</li>
+          </ul>
+        </section>
+        <section class="notebook-section">
+          <div class="notebook-tag">2. 🎮 3 Ways to Pop</div>
+          <ul>
+            <li><strong>🫧 BATCH DROP:</strong> Pops a random <code>X</code> within your Batch range while staying safe above Target K.</li>
+            <li><strong>✂ SINGLE CUT:</strong> Pops exactly <code>X = 1</code> bubble per click.</li>
+            <li><strong>🎯 CUSTOM CUT:</strong> Opens a popup to enter any positive integer up to <code>Max = Alive − 1</code> (always keeping at least 1 winner), even cutting smoothly below Target K.</li>
+          </ul>
+        </section>
+        <section class="notebook-section">
+          <div class="notebook-tag">3. 👑 Winners & Fair RNG</div>
+          <ul>
+            <li><strong>Golden Sunburst & Crown:</strong> Once <code>Alive ≤ Target K</code>, surviving bubbles glow with a Golden Sunburst halo. Toggle <strong>Active Only</strong> or click <strong>🏆 View Winners</strong> for a full-crown showcase.</li>
+            <li><strong>Audit & Search:</strong> Click any row in <em>Round History</em> to inspect popped numbers, use <em>Search #...</em> to locate a bubble, or <em>Export Log</em> for JSON proof.</li>
+          </ul>
+        </section>
+      </div>
+      <div class="notebook-footer">
+        <button class="btn-primary" data-close="helperModal" type="button">Got it!</button>
       </div>
     </div>
   </div>

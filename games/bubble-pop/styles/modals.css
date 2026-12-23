@@ -339,3 +339,120 @@
 .sprite-file-hidden {
   display: none;
 }
+
+/* ==================== HELPER MINI NOTEBOOK MODAL ==================== */
+.notebook-modal-card {
+  width: min(62vw, 760px);
+  max-width: 94vw;
+  height: min(72vh, 560px);
+  max-height: 90dvh;
+  padding: 0;
+  overflow: hidden;
+  background: #fffdf5;
+  border: 2px solid #e2d5b5;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.28), 0 4px 0 #e5d8b8;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.notebook-rings {
+  display: flex;
+  justify-content: space-evenly;
+  align-items: center;
+  padding: 8px 24px 4px;
+  background: linear-gradient(180deg, #fef3c7, #fffbeb);
+  border-bottom: 1.5px solid #eadbb8;
+  flex-shrink: 0;
+}
+
+.notebook-rings span {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #fffdf5;
+  border: 2.5px solid #94a3b8;
+  box-shadow: inset 0 2px 3px rgba(15, 23, 42, 0.18);
+}
+
+.notebook-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 18px 8px;
+  background: #fffbeb;
+  border-bottom: 2px solid #fca5a5;
+  flex-shrink: 0;
+}
+
+.notebook-paper {
+  flex: 1;
+  overflow-y: auto;
+  padding: 14px 20px 16px 34px;
+  background:
+    linear-gradient(90deg, transparent 22px, rgba(248, 113, 113, 0.32) 22px, rgba(248, 113, 113, 0.32) 24px, transparent 24px),
+    repeating-linear-gradient(180deg, #fffdf5 0px, #fffdf5 27px, rgba(148, 163, 184, 0.2) 27px, rgba(148, 163, 184, 0.2) 28px);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.notebook-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.notebook-tag {
+  display: inline-flex;
+  align-self: flex-start;
+  font-family: var(--font-display);
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: #0369a1;
+  background: #e0f2fe;
+  border: 1px solid #bae6fd;
+  padding: 3px 10px;
+  border-radius: 999px;
+}
+
+.notebook-section ul {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.48;
+}
+
+.notebook-section code {
+  background: rgba(254, 243, 199, 0.85);
+  border: 1px solid #fde68a;
+  padding: 0 5px;
+  border-radius: 5px;
+  font-size: 0.8rem;
+  color: #92400e;
+}
+
+.notebook-footer {
+  padding: 10px 18px;
+  background: #fffbeb;
+  border-top: 1.5px solid #eadbb8;
+  display: flex;
+  justify-content: flex-end;
+  flex-shrink: 0;
+}
+
+@media (max-width: 720px) {
+  .notebook-modal-card {
+    width: 94vw;
+    height: 78dvh;
+  }
+
+  .notebook-paper {
+    padding: 12px 14px 14px 28px;
+  }
+}

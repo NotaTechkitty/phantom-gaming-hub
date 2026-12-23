@@ -49,6 +49,14 @@ const APPS = [
     url: "games/horse-racing/index.html"
   },
   {
+    id: "bubble-pop",
+    title: "OUTNUMBER: BUBBLE POP",
+    description: "🫧 Pick your lucky bubble and hold your breath through every 💦 splashy pop and ✨ surprise twist—will yours outlast the crowd to claim the crown? 👑",
+    ctaLabel: "PLAY NOW",
+    banner: "assets/bubble-pop-banner.webp",
+    url: "games/bubble-pop/index.html"
+  },
+  {
     id: "duck-race-arena",
     title: "DUCK RACE ARENA",
     description: "🦆 Chaotic 80-duck race simulator with custom randomizer presets. Jump in and race instantly!",
