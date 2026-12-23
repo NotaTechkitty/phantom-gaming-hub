@@ -168,7 +168,7 @@ export function createSplashFxEngine({ canvasEl, stageWrapEl, gridEl, spriteProc
         baseSize: pos.r * (isOver ? 3.8 : 3.4),
         frameIdx: 0,
         accumMs: 0,
-        frameDurMs: isOver ? 110 : dense ? 85 : 100,
+        frameDurMs: isOver ? 90 : dense ? 68 : 80,
         tintKey: palette.name || "Sky",
         tintHex: isOver ? "#f97316" : palette.deep,
         isOver,

@@ -336,6 +336,9 @@ async function animatePopSequence(codes, isOver = false) {
     }
   }
 
+  const popAudioDelay = state.settings.fxMode === "hybrid" && spriteProcessor.getStatus().ready ? 0.08 : 0;
+  let lastPopAudioMs = 0;
+
   for (let i = 0; i < visualCodes.length; i++) {
     const code = visualCodes[i];
     const node = el.bubblesGrid.querySelector(`[data-code="${code}"]`);
@@ -348,7 +351,11 @@ async function animatePopSequence(codes, isOver = false) {
     }
     fxEngine.spawnSplashAt(pos, pal, { isOver, waveSize, showLabel: showPerBubbleLabel });
     if (i < 10 || i % 3 === 0) fxEngine.bounceNeighbors(pos, poppedSet);
-    if (i < 12 || i % 2 === 0) audioEngine.playPopSound(baseProgress + (i / total) * 0.4, isOver);
+    const nowMs = performance.now();
+    if (i === 0 || nowMs - lastPopAudioMs >= 42) {
+      audioEngine.playPopSound(baseProgress + (i / total) * 0.4, isOver, popAudioDelay);
+      lastPopAudioMs = nowMs;
+    }
     if (stepDelay > 0 && i < visualCodes.length - 1) await wait(stepDelay);
   }
 
@@ -725,7 +732,8 @@ function bindEvents() {
     pickNode.classList.add("wobble");
     fxEngine.spawnSplashAt(pos, pal, { isOver: false, waveSize: 1, showLabel: true });
     fxEngine.bounceNeighbors(pos, new Set([code]));
-    audioEngine.playPopSound(0.45, false);
+    const isHybridReady = state.settings.fxMode === "hybrid" && spriteProcessor.getStatus().ready;
+    audioEngine.playPopSound(0.45, false, isHybridReady ? 0.08 : 0);
     const modeName = state.settings.fxMode === "hybrid" && spriteProcessor.getStatus().ready
       ? "Hybrid Sprite Sheet"
       : "Procedural Canvas 2D";

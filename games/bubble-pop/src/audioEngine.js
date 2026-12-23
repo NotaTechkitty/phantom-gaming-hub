@@ -6,19 +6,6 @@ export function createAudioEngine(getConfig) {
   let audioUnlocked = false;
   let ambientBubbleTimer = null;
 
-  function ensureAudio() {
-    const cfg = getConfig();
-    if (!cfg.soundOn) return null;
-    if (!audioCtx) {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return null;
-      audioCtx = new AC();
-    }
-    if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
-    audioUnlocked = true;
-    return audioCtx;
-  }
-
   function getNoiseBuffer(ctx) {
     if (noiseBuffer && noiseBuffer.sampleRate === ctx.sampleRate) return noiseBuffer;
     const len = Math.floor(ctx.sampleRate * 0.32);
@@ -31,10 +18,29 @@ export function createAudioEngine(getConfig) {
     return buf;
   }
 
-  function playPopSound(progress = 0, isOver = false) {
+  function ensureAudio() {
+    const cfg = getConfig();
+    if (!cfg.soundOn) return null;
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      try {
+        audioCtx = new AC({ latencyHint: "interactive" });
+      } catch {
+        audioCtx = new AC();
+      }
+      // Pre-warm noise buffer immediately to avoid allocation stall on first pop
+      getNoiseBuffer(audioCtx);
+    }
+    if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+    audioUnlocked = true;
+    return audioCtx;
+  }
+
+  function playPopSound(progress = 0, isOver = false, delaySec = 0) {
     const ctx = ensureAudio();
     if (!ctx) return;
-    const now = ctx.currentTime;
+    const now = ctx.currentTime + Math.max(0, delaySec);
     const jitter = (Math.random() - 0.5) * 45;
 
     // 1. Upward sine chirp
@@ -272,7 +278,7 @@ export function createAudioEngine(getConfig) {
 
     for (let i = 0; i < totalClaps; i++) {
       const progress = i / totalClaps;
-      const t0 = now + 0.12 + progress * (durationSec - 0.35) + (Math.random() - 0.5) * 0.045;
+      const t0 = now + 0.08 + progress * (durationSec - 0.25) + (Math.random() - 0.5) * 0.04;
       const envFade = progress < 0.2 ? 0.6 + progress * 2 : Math.max(0.15, 1 - (progress - 0.2) * 1.05);
 
       const src = ctx.createBufferSource();

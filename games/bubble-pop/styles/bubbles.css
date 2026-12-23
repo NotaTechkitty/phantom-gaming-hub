@@ -247,7 +247,7 @@ body.low-fx .ambient-bubbles {
 
 .bubble.popping-burst {
   will-change: transform, opacity;
-  animation: burstPopSoap 0.65s cubic-bezier(0.24, 1.15, 0.45, 1) forwards;
+  animation: burstPopSoap 0.55s cubic-bezier(0.24, 1.15, 0.45, 1) forwards;
   z-index: 5;
 }
 
