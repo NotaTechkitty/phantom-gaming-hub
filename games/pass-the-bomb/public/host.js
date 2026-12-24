@@ -20,6 +20,7 @@
   const qrCopyBtn = document.getElementById("qrCopyBtn");
 
   const pauseResumeBtn = document.getElementById("pauseResumeBtn");
+  const finishMatchBtn = document.getElementById("finishMatchBtn");
   const hostMenuBtn = document.getElementById("hostMenuBtn");
   const hostMenuPanel = document.getElementById("hostMenuPanel");
   const closeHostMenuBtn = document.getElementById("closeHostMenuBtn");
@@ -27,8 +28,22 @@
   const menuBackLobbyBtn = document.getElementById("menuBackLobbyBtn");
 
   const startMatchBtn = document.getElementById("startMatchBtn");
+  const lobbySettingsBtn = document.getElementById("lobbySettingsBtn");
   const copyJoinBtn = document.getElementById("copyJoinBtn");
-  const openTestTabBtn = document.getElementById("openTestTabBtn");
+  const hostQuitBtn = document.getElementById("hostQuitBtn");
+
+  const lobbySettingsModal = document.getElementById("lobbySettingsModal");
+  const closeLobbySettingsBtn = document.getElementById("closeLobbySettingsBtn");
+  const applyLobbySettingsBtn = document.getElementById("applyLobbySettingsBtn");
+  const modalCfgRoundsEl = document.getElementById("modalCfgRounds");
+  const modalCfgIntermissionEl = document.getElementById("modalCfgIntermission");
+  const modalCfgMinPlayersEl = document.getElementById("modalCfgMinPlayers");
+  const modalCfgRoundSecOverrideEl = document.getElementById("modalCfgRoundSecOverride");
+  const modalCfgShowTimerEl = document.getElementById("modalCfgShowTimer");
+
+  const hostQuitModal = document.getElementById("hostQuitModal");
+  const cancelHostQuitBtn = document.getElementById("cancelHostQuitBtn");
+  const confirmHostQuitBtn = document.getElementById("confirmHostQuitBtn");
 
   const playersListCountEl = document.getElementById("playersListCount");
   const playersLayerEl = document.getElementById("playersLayer");
@@ -36,7 +51,8 @@
   const logListEl = document.getElementById("logList");
 
   const lobbyCardEl = document.getElementById("lobbyCard");
-  const lobbyMinPlayersLabelEl = document.getElementById("lobbyMinPlayersLabel");
+  const lobbySecurityBadgeEl = document.getElementById("lobbySecurityBadge");
+  const lobbyMaxPlayersLabelEl = document.getElementById("lobbyMaxPlayersLabel");
   const lobbyStatusHintEl = document.getElementById("lobbyStatusHint");
   const cfgRoundsEl = document.getElementById("cfgRounds");
   const cfgIntermissionEl = document.getElementById("cfgIntermission");
@@ -77,7 +93,6 @@
   let serverTimeOffset = 0;
   let lastSnapshotServerNow = 0;
   let hostState = null;
-  let testTabSeq = 1;
   let reconnectTimer = null;
   let bannerText = "";
   let bannerUntil = 0;
@@ -276,11 +291,12 @@
       ? "FINISHED"
       : `ROUND ${hostState.currentRound} / ${hostState.totalRounds}`;
 
-    // Controls visibility: in-match ONLY Pause/Resume + Host Menu
+    // Controls visibility: Lobby shows Start + Lobby Settings + Copy + Quit; In-match shows Pause + Finish + Host Menu + Quit
     startMatchBtn.hidden = !isLobby;
+    lobbySettingsBtn.hidden = !isLobby;
     copyJoinBtn.hidden = !isLobby;
-    openTestTabBtn.hidden = !isLobby;
     pauseResumeBtn.hidden = !inMatch || isFinished;
+    finishMatchBtn.hidden = !inMatch || isFinished;
     hostMenuBtn.hidden = !inMatch;
 
     if (isLobby) {
@@ -289,7 +305,8 @@
     }
 
     const connectedActive = hostState.players.filter((p) => p.role === "player" && p.connected).length;
-    startMatchBtn.disabled = connectedActive < hostState.minPlayers;
+    // Host can start game even without reaching recommended minPlayers (requires >= 1 connected player)
+    startMatchBtn.disabled = connectedActive < 1;
     pauseResumeBtn.textContent = isPaused ? "▶ Resume" : "⏸ Pause";
     pauseResumeBtn.classList.toggle("primary", true);
 
@@ -303,11 +320,23 @@
         cfgRoundSecOverrideEl.value = cfg.roundSecOverride ?? "";
       }
       cfgShowTimerEl.checked = cfg.showTimer;
-      lobbyMinPlayersLabelEl.textContent = cfg.minPlayers;
+      if (modalCfgRoundsEl) modalCfgRoundsEl.value = cfg.rounds;
+      if (modalCfgIntermissionEl) modalCfgIntermissionEl.value = cfg.intermissionSec;
+      if (modalCfgMinPlayersEl) modalCfgMinPlayersEl.value = cfg.minPlayers;
+      if (modalCfgRoundSecOverrideEl) modalCfgRoundSecOverrideEl.value = cfg.roundSecOverride ?? "";
+      if (modalCfgShowTimerEl) modalCfgShowTimerEl.checked = cfg.showTimer;
+      if (lobbySecurityBadgeEl) {
+        lobbySecurityBadgeEl.textContent = hostState.hasPassword ? "🔒 Password Protected" : "🔓 Open Room";
+      }
+      if (lobbyMaxPlayersLabelEl) {
+        lobbyMaxPlayersLabelEl.textContent = cfg.maxPlayers;
+      }
       lobbyStatusHintEl.textContent =
         connectedActive >= cfg.minPlayers
-          ? `✅ ${connectedActive} players ready. Click Start Match!`
-          : `Waiting for players (${connectedActive} / ${cfg.minPlayers} minimum)...`;
+          ? `✅ ${connectedActive} / ${cfg.maxPlayers} players ready. Click Start Match!`
+          : connectedActive >= 1
+          ? `⚡ ${connectedActive} / ${cfg.maxPlayers} connected (recommended min ${cfg.minPlayers} — you can Start Match anytime!).`
+          : `Waiting for at least 1 player to join (0 / ${cfg.maxPlayers})...`;
     }
     menuShowTimerCheckbox.checked = hostState.showTimer;
 
@@ -336,7 +365,9 @@
       }
 
       const kickHtml =
-        isLobby ? `<button type="button" class="kick-btn" data-kick-id="${p.id}">Kick</button>` : "";
+        !isFinished
+          ? `<button type="button" class="kick-btn" data-kick-id="${p.id}" data-kick-name="${p.name}" title="Kick player to free seat">Kick</button>`
+          : "";
 
       li.innerHTML = `
         <div class="player-row-left">
@@ -360,6 +391,8 @@
     for (const btn of playersLayerEl.querySelectorAll(".kick-btn")) {
       btn.addEventListener("click", () => {
         const pid = Number(btn.getAttribute("data-kick-id"));
+        const pname = btn.getAttribute("data-kick-name") || `#${pid}`;
+        if (!window.confirm(`Kick #${pid} ${pname} and free their seat?`)) return;
         sendWs({ type: "HOST_KICK_PLAYER", playerId: pid });
       });
     }
@@ -625,6 +658,42 @@
 
   startMatchBtn.addEventListener("click", () => sendWs({ type: "HOST_START_MATCH" }));
   pauseResumeBtn.addEventListener("click", () => sendWs({ type: "HOST_PAUSE_TOGGLE" }));
+  finishMatchBtn.addEventListener("click", () => {
+    if (!window.confirm("Finish the current match and show results?")) return;
+    sendWs({ type: "HOST_FINISH_MATCH" });
+  });
+
+  // Lobby Settings fallback modal
+  lobbySettingsBtn.addEventListener("click", () => lobbySettingsModal.classList.remove("hidden"));
+  closeLobbySettingsBtn.addEventListener("click", () => lobbySettingsModal.classList.add("hidden"));
+  lobbySettingsModal.addEventListener("click", (e) => {
+    if (e.target === lobbySettingsModal) lobbySettingsModal.classList.add("hidden");
+  });
+  applyLobbySettingsBtn.addEventListener("click", () => {
+    const rawOverride = modalCfgRoundSecOverrideEl.value.trim();
+    sendWs({
+      type: "HOST_UPDATE_CONFIG",
+      patch: {
+        rounds: Number(modalCfgRoundsEl.value) || 4,
+        intermissionSec: Number(modalCfgIntermissionEl.value) || 6,
+        minPlayers: Number(modalCfgMinPlayersEl.value) || 3,
+        roundSecOverride: rawOverride === "" ? null : Number(rawOverride),
+        showTimer: modalCfgShowTimerEl.checked,
+      },
+    });
+    lobbySettingsModal.classList.add("hidden");
+  });
+
+  // Host Quit confirmation modal
+  hostQuitBtn.addEventListener("click", () => hostQuitModal.classList.remove("hidden"));
+  cancelHostQuitBtn.addEventListener("click", () => hostQuitModal.classList.add("hidden"));
+  confirmHostQuitBtn.addEventListener("click", () => {
+    if (ws) ws.close();
+    window.location.href = "/";
+  });
+  hostQuitModal.addEventListener("click", (e) => {
+    if (e.target === hostQuitModal) hostQuitModal.classList.add("hidden");
+  });
 
   const toggleMenu = (force) => {
     const open = typeof force === "boolean" ? force : hostMenuPanel.classList.contains("hidden");
@@ -662,10 +731,6 @@
   };
   copyJoinBtn.addEventListener("click", copyLink);
   qrCopyBtn.addEventListener("click", copyLink);
-
-  openTestTabBtn.addEventListener("click", () => {
-    window.open(`/play?room=${roomCode}&devSeat=${testTabSeq++}`, "_blank");
-  });
 
   closeResultBtn.addEventListener("click", () => {
     modalDismissedForFinished = true;

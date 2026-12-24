@@ -17,19 +17,38 @@ export default {
     const url = new URL(request.url);
     const { pathname } = url;
 
-    // Create a new room
+    // Create a new room (accepts optional roomCode, maxPlayers, password)
     if (pathname === "/api/rooms" && request.method === "POST") {
-      const roomCode = generateRoomCode(6);
+      const body = (await request.json().catch(() => ({}))) as {
+        roomCode?: string;
+        maxPlayers?: number;
+        password?: string;
+      };
+      const cleanedCode = (body.roomCode || "")
+        .toUpperCase()
+        .replace(/[^A-Z0-9]/g, "")
+        .slice(0, 6);
+      const roomCode = cleanedCode.length === 6 ? cleanedCode : generateRoomCode(6);
       const hostToken = crypto.randomUUID();
       const stub = env.BOMB_ROOMS.getByName(roomCode);
       const res = await stub.fetch(
         new Request("https://room.internal/init", {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ roomCode, hostToken }),
+          body: JSON.stringify({
+            roomCode,
+            hostToken,
+            maxPlayers: body.maxPlayers,
+            password: body.password,
+          }),
         })
       );
-      const data = await res.json<{ roomCode: string; hostToken: string }>();
+      const data = await res.json<{
+        roomCode: string;
+        hostToken: string;
+        hasPassword: boolean;
+        maxPlayers: number;
+      }>();
       return Response.json(data, { status: 201 });
     }
 

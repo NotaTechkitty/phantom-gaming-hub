@@ -12,6 +12,7 @@ import {
   handlePassHoldStart,
   handlePlayerDisconnect,
   joinOrReconnectPlayer,
+  kickPlayer,
   pauseGame,
   processEffectRolls,
   rankPlayers,
@@ -65,6 +66,23 @@ describe("RULE_CONFIG & Round Duration", () => {
     expect(state.bombs).toHaveLength(1);
     expect(state.config.rounds).toBe(4);
     expect(state.config.holdToPass.defaultRequiredMs).toBe(1400);
+  });
+
+  it("allows Host to start match with fewer than minPlayers (>= 1) and never leaks roomPassword", () => {
+    const t0 = 10_000;
+    const state = createInitialRoomState("LOCKED", "host-secret", t0, { minPlayers: 5, maxPlayers: 12 }, "my-pass");
+    expect(state.config.maxPlayers).toBe(12);
+    expect(startMatch(state, t0).ok).toBe(false); // 0 players still blocked
+
+    joinOrReconnectPlayer(state, { name: "SOLO", sessionToken: "s-1" }, t0);
+    const hostView = buildHostView(state, t0);
+    expect(hostView.hasPassword).toBe(true);
+    expect(JSON.stringify(hostView)).not.toContain("my-pass");
+    expect(JSON.stringify(hostView)).not.toContain("roomPassword");
+
+    const started = startMatch(state, t0, () => 0.5);
+    expect(started.ok).toBe(true);
+    expect(state.phase).toBe("playing");
   });
 });
 
@@ -404,5 +422,17 @@ describe("(e) Fairness, Hold-to-Pass, Unstable Interrupt, Views & Tie-Breaker", 
     d.score = 5.0; d.totalHoldSec = 4.5; d.holdCount = 1; d.graceUsedCount = 1; // beats c (higher totalHoldSec)
     const ranked = rankPlayers([a, b, c, d]);
     expect(ranked.map((r) => r.id)).toEqual([d.id, c.id, b.id, a.id]);
+  });
+
+  it("allows Host to kick a player mid-match (reclaiming seat & passing bomb safely)", () => {
+    const t0 = 10_000;
+    const state = setupPlayingRoom(3, 100, t0, () => 0.99);
+    const holderId = state.bombs[0].holderId;
+    const res = kickPlayer(state, holderId, t0, () => 0.99);
+    expect(res.ok).toBe(true);
+    expect(state.players.some((p) => p.id === holderId)).toBe(false);
+    expect(state.players).toHaveLength(2);
+    expect(state.phase).toBe("playing");
+    expect(state.bombs[0].holderId).not.toBe(holderId);
   });
 });

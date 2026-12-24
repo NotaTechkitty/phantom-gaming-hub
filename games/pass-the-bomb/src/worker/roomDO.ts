@@ -13,6 +13,7 @@ import {
   buildPlayerView,
   computeNextAlarmAt,
   createInitialRoomState,
+  finishMatch,
   handlePassCommit,
   handlePassHoldCancel,
   handlePassHoldStart,
@@ -175,13 +176,31 @@ export class PassTheBombRoom extends DurableObject<Env> {
       const body = (await request.json().catch(() => ({}))) as {
         roomCode?: string;
         hostToken?: string;
+        maxPlayers?: number;
+        password?: string;
       };
       const code = (body.roomCode || "ROOM01").toUpperCase();
       const hostToken = body.hostToken || crypto.randomUUID();
-      this.roomState = createInitialRoomState(code, hostToken, now);
+      const maxPlayers =
+        typeof body.maxPlayers === "number" && Number.isFinite(body.maxPlayers)
+          ? Math.max(2, Math.min(20, Math.round(body.maxPlayers)))
+          : undefined;
+      const password = typeof body.password === "string" ? body.password.trim().slice(0, 32) : "";
+      this.roomState = createInitialRoomState(
+        code,
+        hostToken,
+        now,
+        maxPlayers ? { maxPlayers } : undefined,
+        password
+      );
       this.persistState(now);
       await this.scheduleNextAlarm(now);
-      return Response.json({ roomCode: this.roomState.roomCode, hostToken: this.roomState.hostToken });
+      return Response.json({
+        roomCode: this.roomState.roomCode,
+        hostToken: this.roomState.hostToken,
+        hasPassword: Boolean(this.roomState.roomPassword),
+        maxPlayers: this.roomState.config.maxPlayers,
+      });
     }
 
     if (url.pathname.endsWith("/info")) {
@@ -195,6 +214,8 @@ export class PassTheBombRoom extends DurableObject<Env> {
         phase: view.phase,
         aliveCount: view.aliveCount,
         totalPlayers: view.totalPlayers,
+        maxPlayers: view.configSummary.maxPlayers,
+        hasPassword: view.hasPassword,
       });
     }
 
@@ -248,6 +269,31 @@ export class PassTheBombRoom extends DurableObject<Env> {
     // Player connection
     const name = url.searchParams.get("name") || "PLAYER";
     const incomingToken = url.searchParams.get("sessionToken") || crypto.randomUUID();
+    const providedPassword = (url.searchParams.get("password") || "").trim();
+
+    // Check room password for NEW players (returning sessionToken bypasses password on F5 reconnect)
+    const isReturningPlayer = state.players.some((p) => p.sessionToken === incomingToken);
+    if (!isReturningPlayer && state.roomPassword) {
+      const enc = new TextEncoder();
+      const a = enc.encode(providedPassword);
+      const b = enc.encode(state.roomPassword);
+      const sameLen = a.byteLength === b.byteLength;
+      let diff = sameLen ? 0 : 1;
+      const len = Math.min(a.byteLength, b.byteLength);
+      for (let i = 0; i < len; i++) {
+        diff |= a[i] ^ b[i];
+      }
+      if (!providedPassword || diff !== 0) {
+        server.accept();
+        const code = !providedPassword ? "PASSWORD_REQUIRED" : "WRONG_PASSWORD";
+        const msg = !providedPassword
+          ? "This room requires a password."
+          : "Incorrect room password.";
+        this.sendJson(server, { type: "ERROR", serverNow: now, message: msg, code });
+        server.close(4004, msg);
+        return new Response(null, { status: 101, webSocket: client });
+      }
+    }
 
     if (state.phase === "playing") {
       advanceRoomTo(state, now);
@@ -340,7 +386,7 @@ export class PassTheBombRoom extends DurableObject<Env> {
             this.sendJson(targetWs, {
               type: "KICKED",
               serverNow: now,
-              reason: "You were removed from the lobby by Host.",
+              reason: "You were removed from the room by Host.",
             });
             try {
               targetWs.close(4002, "Kicked");
@@ -349,7 +395,7 @@ export class PassTheBombRoom extends DurableObject<Env> {
             }
           }
           this.persistState(now);
-          this.broadcastFullState(now);
+          this.broadcastFullState(now, res.newHolderId);
           await this.scheduleNextAlarm(now);
           return;
         }
@@ -380,6 +426,20 @@ export class PassTheBombRoom extends DurableObject<Env> {
             }
           } else {
             return;
+          }
+          this.persistState(now);
+          this.broadcastFullState(now);
+          await this.scheduleNextAlarm(now);
+          return;
+        }
+        case "HOST_FINISH_MATCH": {
+          if (state.phase === "lobby" || state.phase === "finished") return;
+          if (state.phase === "playing") {
+            advanceRoomTo(state, now);
+          }
+          const currentPhase: string = state.phase;
+          if (currentPhase !== "finished") {
+            finishMatch(state, now, false);
           }
           this.persistState(now);
           this.broadcastFullState(now);

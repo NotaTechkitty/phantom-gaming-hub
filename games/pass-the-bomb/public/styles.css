@@ -172,6 +172,18 @@ body {
   border-color: #dec9a3;
 }
 
+.btn.finish-btn {
+  background: #1f242b;
+  color: #fff;
+  border-color: #111418;
+}
+
+.btn.quit-nav-btn {
+  background: linear-gradient(180deg, #ef4444 0%, #dc2626 100%);
+  color: #fff;
+  border-color: #991b1b;
+}
+
 /* Host Menu Placeholder Popover */
 .host-menu-panel {
   position: absolute;

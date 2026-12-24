@@ -92,6 +92,8 @@ export interface EndgameSummary {
 export interface RoomState {
   roomCode: string;
   hostToken: string;
+  /** SERVER-ONLY: never exposed to clients */
+  roomPassword: string;
   phase: RoomPhase;
   config: RuleConfig;
   currentRound: number;
@@ -160,6 +162,7 @@ export interface PublicBombHostView {
 
 export interface HostView {
   roomCode: string;
+  hasPassword: boolean;
   phase: RoomPhase;
   currentRound: number;
   totalRounds: number;
@@ -219,6 +222,7 @@ export interface PublicBombPlayerView {
 
 export interface PlayerView {
   roomCode: string;
+  hasPassword: boolean;
   phase: RoomPhase;
   currentRound: number;
   totalRounds: number;
@@ -244,6 +248,7 @@ export type ClientMessage =
   | { type: "HOST_KICK_PLAYER"; playerId: number }
   | { type: "HOST_START_MATCH" }
   | { type: "HOST_PAUSE_TOGGLE" }
+  | { type: "HOST_FINISH_MATCH" }
   | { type: "HOST_TOGGLE_TIMER"; showTimer: boolean }
   | { type: "HOST_RESET_LOBBY" }
   | { type: "PASS_HOLD_START" }
@@ -285,7 +290,7 @@ export type ServerMessage =
     }
   | { type: "PASS_REJECTED"; serverNow: number; reason: string }
   | { type: "KICKED"; serverNow: number; reason: string }
-  | { type: "ERROR"; serverNow: number; message: string }
+  | { type: "ERROR"; serverNow: number; message: string; code?: string }
   | { type: "PONG"; serverNow: number; clientTs: number };
 
 export interface SocketAttachment {

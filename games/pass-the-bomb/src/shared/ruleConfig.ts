@@ -91,6 +91,7 @@ export interface LobbyConfigPatch {
   rounds?: number;
   intermissionSec?: number;
   minPlayers?: number;
+  maxPlayers?: number;
   roundSecOverride?: number | null;
   defaultRequiredHoldMs?: number;
   showTimer?: boolean;
@@ -215,6 +216,9 @@ export function mergeRuleConfig(
   const next = cloneRuleConfig(base);
   if (!patch) return next;
 
+  if (typeof patch.maxPlayers === "number" && Number.isFinite(patch.maxPlayers)) {
+    next.maxPlayers = clamp(Math.round(patch.maxPlayers), 2, 20);
+  }
   if (typeof patch.rounds === "number" && Number.isFinite(patch.rounds)) {
     next.rounds = clamp(Math.round(patch.rounds), 1, 10);
   }

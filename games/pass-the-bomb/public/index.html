@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="landing.css?v=2" />
+  <link rel="stylesheet" href="landing.css?v=3" />
 </head>
 <body>
   <header class="top-bar">
@@ -42,11 +42,49 @@
           <h1>PASS THE BOMB!</h1>
         </div>
 
+        <!-- 1. Main Actions -->
         <div class="landing-actions" id="mainActions">
           <button type="button" class="landing-btn primary" id="hostGameBtn">Host Game</button>
           <button type="button" class="landing-btn secondary" id="joinGameBtn">Join Game</button>
         </div>
 
+        <!-- 2. Room Setup Form (before entering Host Screen) -->
+        <form class="setup-room-form hidden" id="setupRoomForm">
+          <div class="setup-title">Room Setup</div>
+
+          <div class="field-group">
+            <label class="field-label" for="setupRoomCode">Room Name (Auto 6-Char ID)</label>
+            <div class="code-gen-row">
+              <input type="text" id="setupRoomCode" maxlength="6" readonly />
+              <button type="button" class="regen-btn" id="regenCodeBtn" title="Generate new room ID">↻</button>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="setupMaxPlayers">Max Players (2–20)</label>
+            <input type="number" id="setupMaxPlayers" min="2" max="20" value="20" required />
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="setupPassword">Password (Optional)</label>
+            <input
+              type="password"
+              id="setupPassword"
+              maxlength="32"
+              placeholder="Leave blank for open room"
+              autocomplete="new-password"
+            />
+          </div>
+
+          <div class="setup-error hidden" id="setupError"></div>
+
+          <div class="form-row">
+            <button type="button" class="landing-btn ghost" id="setupBackBtn">Back</button>
+            <button type="submit" class="landing-btn primary" id="createRoomBtn">Create Room</button>
+          </div>
+        </form>
+
+        <!-- 3. Join Room Form -->
         <form class="join-room-form hidden" id="joinRoomForm">
           <label class="field-label" for="roomCodeInput">Room Code</label>
           <input
@@ -67,36 +105,99 @@
 
   <script>
     (function () {
+      const HOST_SESSION_KEY = "ptb_host_session_v2";
+      const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
       const mainActions = document.getElementById("mainActions");
+      const setupRoomForm = document.getElementById("setupRoomForm");
+      const setupRoomCode = document.getElementById("setupRoomCode");
+      const regenCodeBtn = document.getElementById("regenCodeBtn");
+      const setupMaxPlayers = document.getElementById("setupMaxPlayers");
+      const setupPassword = document.getElementById("setupPassword");
+      const setupError = document.getElementById("setupError");
+      const setupBackBtn = document.getElementById("setupBackBtn");
+      const createRoomBtn = document.getElementById("createRoomBtn");
+
       const joinRoomForm = document.getElementById("joinRoomForm");
       const roomCodeInput = document.getElementById("roomCodeInput");
       const hostGameBtn = document.getElementById("hostGameBtn");
       const joinGameBtn = document.getElementById("joinGameBtn");
       const backBtn = document.getElementById("backBtn");
 
-      // Preserve direct room link shortcut if already opening /?room=CODE
+      function genCode(len = 6) {
+        const bytes = new Uint8Array(len);
+        crypto.getRandomValues(bytes);
+        let out = "";
+        for (let i = 0; i < len; i++) out += ALPHABET[bytes[i] % ALPHABET.length];
+        return out;
+      }
+
       const params = new URLSearchParams(window.location.search);
       const roomParam = (params.get("room") || "").trim().toUpperCase();
       if (roomParam) {
         roomCodeInput.value = roomParam;
       }
+      setupRoomCode.value = genCode(6);
+
+      function showView(view) {
+        mainActions.classList.toggle("hidden", view !== "main");
+        setupRoomForm.classList.toggle("hidden", view !== "setup");
+        joinRoomForm.classList.toggle("hidden", view !== "join");
+        setupError.classList.add("hidden");
+      }
 
       hostGameBtn.addEventListener("click", () => {
-        window.location.href = roomParam ? `/host?room=${encodeURIComponent(roomParam)}` : "/host";
+        if (!setupRoomCode.value) setupRoomCode.value = genCode(6);
+        showView("setup");
+      });
+
+      regenCodeBtn.addEventListener("click", () => {
+        setupRoomCode.value = genCode(6);
+      });
+
+      setupBackBtn.addEventListener("click", () => showView("main"));
+
+      setupRoomForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        setupError.classList.add("hidden");
+        const roomCode = setupRoomCode.value.trim().toUpperCase();
+        const maxPlayers = Math.max(2, Math.min(20, Number(setupMaxPlayers.value) || 20));
+        const password = setupPassword.value.trim();
+
+        createRoomBtn.disabled = true;
+        createRoomBtn.textContent = "Creating...";
+        try {
+          const res = await fetch("/api/rooms", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ roomCode, maxPlayers, password }),
+          });
+          if (!res.ok) throw new Error("Could not create room.");
+          const data = await res.json();
+          try {
+            sessionStorage.setItem(
+              HOST_SESSION_KEY,
+              JSON.stringify({ roomCode: data.roomCode, hostToken: data.hostToken })
+            );
+          } catch {
+            // ignore
+          }
+          window.location.href = `/host?room=${encodeURIComponent(data.roomCode)}`;
+        } catch (err) {
+          setupError.textContent = err?.message || "Failed to create room.";
+          setupError.classList.remove("hidden");
+          createRoomBtn.disabled = false;
+          createRoomBtn.textContent = "Create Room";
+        }
       });
 
       joinGameBtn.addEventListener("click", () => {
-        mainActions.classList.add("hidden");
-        joinRoomForm.classList.remove("hidden");
+        showView("join");
         roomCodeInput.focus();
       });
 
-      backBtn.addEventListener("click", () => {
-        joinRoomForm.classList.add("hidden");
-        mainActions.classList.remove("hidden");
-      });
+      backBtn.addEventListener("click", () => showView("main"));
 
-      // Test mode: pass room code condition without blocking
       joinRoomForm.addEventListener("submit", (e) => {
         e.preventDefault();
         const code = roomCodeInput.value.trim().toUpperCase();

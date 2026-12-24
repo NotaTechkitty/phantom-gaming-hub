@@ -85,12 +85,14 @@ export function createInitialRoomState(
   roomCode: string,
   hostToken: string,
   now: number,
-  configPatch?: LobbyConfigPatch
+  configPatch?: LobbyConfigPatch,
+  roomPassword = ""
 ): RoomState {
   const config = mergeRuleConfig(RULE_CONFIG, configPatch);
   return {
     roomCode: roomCode.toUpperCase(),
     hostToken,
+    roomPassword: roomPassword.trim().slice(0, 32),
     phase: "lobby",
     config,
     currentRound: 0,
@@ -215,15 +217,48 @@ export function joinOrReconnectPlayer(
 export function kickPlayer(
   state: RoomState,
   playerId: number,
-  now: number
-): { ok: true; kicked: PlayerState } | { ok: false; error: string } {
-  if (state.phase !== "lobby") {
-    return { ok: false, error: "Players can only be kicked in the lobby." };
+  now: number,
+  rng: RngFn = Math.random
+): { ok: true; kicked: PlayerState; newHolderId?: number } | { ok: false; error: string } {
+  if (state.phase === "finished") {
+    return { ok: false, error: "Cannot kick players after match has finished." };
   }
   const idx = state.players.findIndex((p) => p.id === playerId);
   if (idx === -1) return { ok: false, error: "Player not found." };
-  const [kicked] = state.players.splice(idx, 1);
-  addLog(state, `🚫 #${kicked.id} ${kicked.name} was removed by Host.`, now);
+
+  const kicked = state.players[idx];
+  const wasHolding = state.bombs.some((b) => b.holderId === playerId);
+  let newHolderId: number | undefined;
+
+  if (state.phase !== "lobby" && wasHolding && state.bombs.length > 0) {
+    const bomb = state.bombs[0];
+    const nextTarget = selectNextRingTarget(state, playerId);
+    state.players.splice(idx, 1);
+    state.roundOrder = state.roundOrder.filter((id) => id !== playerId);
+    state.visitedInRound = state.visitedInRound.filter((id) => id !== playerId);
+    addLog(state, `🚫 #${kicked.id} ${kicked.name} was kicked by Host (seat freed).`, now);
+
+    if (nextTarget) {
+      assignBombToHolder(state, bomb, nextTarget.id, now, rng);
+      newHolderId = nextTarget.id;
+      addLog(state, `💣 Bomb moved to #${nextTarget.id} ${nextTarget.name}.`, now);
+    } else {
+      finishMatch(state, now, true);
+    }
+    return { ok: true, kicked, newHolderId };
+  }
+
+  state.players.splice(idx, 1);
+  state.roundOrder = state.roundOrder.filter((id) => id !== playerId);
+  state.visitedInRound = state.visitedInRound.filter((id) => id !== playerId);
+  addLog(state, `🚫 #${kicked.id} ${kicked.name} was kicked by Host (seat freed).`, now);
+
+  if (state.phase !== "lobby") {
+    const aliveLeft = state.players.filter((p) => p.role === "player" && p.alive);
+    if (aliveLeft.length === 0) {
+      finishMatch(state, now, true);
+    }
+  }
   return { ok: true, kicked };
 }
 
@@ -460,12 +495,13 @@ export function startMatch(
   rng: RngFn = Math.random
 ): { ok: true } | { ok: false; error: string } {
   const readyPlayers = state.players.filter((p) => p.role === "player" && p.connected);
-  if (readyPlayers.length < state.config.minPlayers) {
+  if (readyPlayers.length < 1) {
     return {
       ok: false,
-      error: `Need at least ${state.config.minPlayers} connected players to start.`,
+      error: "Need at least 1 connected player to start.",
     };
   }
+  const belowRecommended = readyPlayers.length < state.config.minPlayers;
 
   // Remove offline lobby ghosts before starting
   state.players = state.players.filter((p) => p.role === "player" && p.connected);
@@ -487,14 +523,20 @@ export function startMatch(
   state.scoreLogs = [];
   state.endgameSummary = null;
   state.logs = [];
-  state.scoreLogs = [];
+  if (belowRecommended) {
+    addLog(
+      state,
+      `⚠️ Host started early with ${readyPlayers.length}/${state.config.minPlayers} recommended players.`,
+      now
+    );
+  }
   startRound(state, now, rng);
   return { ok: true };
 }
 
 export function startRound(state: RoomState, now: number, rng: RngFn = Math.random): void {
   const alive = state.players.filter((p) => p.role === "player" && p.alive);
-  if (alive.length <= 1) {
+  if (alive.length === 0) {
     finishMatch(state, now, true);
     return;
   }
@@ -1458,6 +1500,7 @@ export function buildHostView(state: RoomState, now: number): HostView {
 
   return {
     roomCode: state.roomCode,
+    hasPassword: Boolean(state.roomPassword),
     phase: state.phase,
     currentRound: state.currentRound,
     totalRounds: state.config.rounds,
@@ -1548,6 +1591,7 @@ export function buildPlayerView(state: RoomState, playerId: number | null, now: 
 
   return {
     roomCode: state.roomCode,
+    hasPassword: Boolean(state.roomPassword),
     phase: state.phase,
     currentRound: state.currentRound,
     totalRounds: state.config.rounds,

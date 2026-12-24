@@ -29,6 +29,8 @@
   const joinFormEl = document.getElementById("joinForm");
   const joinRoomInputEl = document.getElementById("joinRoomInput");
   const joinNameInputEl = document.getElementById("joinNameInput");
+  const joinPasswordFieldEl = document.getElementById("joinPasswordField");
+  const joinPasswordInputEl = document.getElementById("joinPasswordInput");
   const joinErrorEl = document.getElementById("joinError");
 
   const lobbyScreenEl = document.getElementById("lobbyScreen");
@@ -147,7 +149,9 @@
   // State
   let roomCode = initialRoom;
   let playerName = "";
+  let roomPassword = "";
   let sessionToken = "";
+  let roomRequiresPassword = false;
   let ws = null;
   let playerState = null;
   let serverTimeOffset = 0;
@@ -349,6 +353,9 @@
       name: playerName,
       sessionToken: sessionToken || "",
     });
+    if (roomPassword) {
+      params.set("password", roomPassword);
+    }
     const wsUrl = `${proto}//${window.location.host}/ws/room/${roomCode}?${params.toString()}`;
     ws = new WebSocket(wsUrl);
 
@@ -408,6 +415,14 @@
         joinErrorEl.classList.remove("hidden");
         showOnly(joinScreenEl);
       } else if (msg.type === "ERROR") {
+        if (msg.code === "PASSWORD_REQUIRED" || msg.code === "WRONG_PASSWORD") {
+          intentionallyClosed = true;
+          roomRequiresPassword = true;
+          joinPasswordFieldEl.classList.remove("hidden");
+          joinPasswordInputEl.required = true;
+          joinPasswordInputEl.focus();
+          showOnly(joinScreenEl);
+        }
         joinErrorEl.textContent = msg.message;
         joinErrorEl.classList.remove("hidden");
       }
@@ -688,17 +703,59 @@
     }
   });
 
-  if (initialRoom) {
-    joinRoomInputEl.value = initialRoom;
+  async function checkRoomPasswordRequirement(code) {
+    const cleaned = (code || "").trim().toUpperCase();
+    if (!cleaned) {
+      roomRequiresPassword = false;
+      joinPasswordFieldEl.classList.add("hidden");
+      joinPasswordInputEl.required = false;
+      return false;
+    }
+    try {
+      const res = await fetch(`/api/rooms/${encodeURIComponent(cleaned)}/info`);
+      if (!res.ok) {
+        roomRequiresPassword = false;
+        joinPasswordFieldEl.classList.add("hidden");
+        joinPasswordInputEl.required = false;
+        return false;
+      }
+      const info = await res.json();
+      roomRequiresPassword = Boolean(info.hasPassword);
+      joinPasswordFieldEl.classList.toggle("hidden", !roomRequiresPassword);
+      joinPasswordInputEl.required = roomRequiresPassword;
+      return roomRequiresPassword;
+    } catch {
+      return false;
+    }
   }
 
-  joinFormEl.addEventListener("submit", (e) => {
+  if (initialRoom) {
+    joinRoomInputEl.value = initialRoom;
+    checkRoomPasswordRequirement(initialRoom);
+  }
+
+  joinRoomInputEl.addEventListener("change", () => {
+    checkRoomPasswordRequirement(joinRoomInputEl.value);
+  });
+
+  joinFormEl.addEventListener("submit", async (e) => {
     e.preventDefault();
     const rawCode = joinRoomInputEl.value.trim().toUpperCase();
     const name = joinNameInputEl.value.trim().slice(0, 16);
     if (!name) return;
     roomCode = rawCode || "ROOM01";
     playerName = name;
+    joinErrorEl.classList.add("hidden");
+
+    const needsPwd = await checkRoomPasswordRequirement(roomCode);
+    roomPassword = joinPasswordInputEl.value.trim();
+    if (needsPwd && !roomPassword) {
+      joinErrorEl.textContent = "Please enter the room password.";
+      joinErrorEl.classList.remove("hidden");
+      joinPasswordInputEl.focus();
+      return;
+    }
+
     const saved = loadSession(roomCode);
     sessionToken = saved?.sessionToken || "";
     saveSession(roomCode, { sessionToken, playerName, roomCode });
