@@ -25,7 +25,7 @@ const HorseRenderer = (function () {
   const BODY_ANCHOR_U = 48 / 96;
 
   // Normalized 4x4 Mecha Horse Atlas (256x224 source cells, cached at 128x112 2x supersampled)
-  const MECHA_ATLAS_URL = "../../assets/horse%20racing/mecha-horse-atlas.webp";
+  const MECHA_ATLAS_URL = "../assets/horse%20racing/mecha-horse-atlas.webp";
   const MECHA_CELL_W = 128;
   const MECHA_CELL_H = 112;
   const MECHA_PIVOT_U = 0.5;

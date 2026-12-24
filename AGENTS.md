@@ -4,7 +4,7 @@ description: Shared vibe, visual style, color system, Hub UI conventions, and mi
 
 # PHANTOM ARCADE — Shared Design & Architecture Guide
 
-This document defines the shared **vibe, color palette, Hub UI patterns, and mini-game design principles** for all projects inside the **Phantom Arcade** workspace (`gaming hub` and every mini-game under `games/*`).
+This document defines the shared **vibe, color palette, Hub UI patterns, and mini-game design principles** for all projects inside the **Phantom Arcade** workspace (`gaming hub` and every mini-game at `/<game-id>/`).
 
 ---
 
@@ -61,10 +61,10 @@ When rendering multiple bots, racers, or teams on dark tracks, use high-saturati
 
 ---
 
-## 4. Mini-Game Design & Engineering Standards (`games/<game-id>/`)
+## 4. Mini-Game Design & Engineering Standards (`/<game-id>/`)
 - **Zero-Build Static Architecture:** Plain HTML5, CSS3, and modular vanilla JS (`index.html`, `style.css`, `engine.js`, `renderer.js`) so every project runs directly on GitHub Pages (`.nojekyll`) and local static servers without bundlers.
 - **Full-Viewport Game Shell (`100dvh`):**
-  - `56px` compact top header with a `← Hub` back link (`../../index.html`), gradient game title, pill engine tag, and quick action buttons (`Setup`, `Start`, `Reset`).
+  - `56px` compact top header with a `← Hub` back link (`../index.html`), gradient game title, pill engine tag, and quick action buttons (`Setup`, `Start`, `Reset`).
   - Full-bleed responsive `<canvas>` stage (`overflow: hidden`, `touch-action: manipulation` for mobile).
 - **Overlay HUD & Modals:**
   - **Top HUD:** Floating translucent pills (`backdrop-filter`) for timer/round, progress bar, and active/eliminated counters.
@@ -84,6 +84,6 @@ When rendering multiple bots, racers, or teams on dark tracks, use high-saturati
 - **Author Identity:** `NotaTechKitty <nhatthien.leminh@gmail.com>`
 - **Workflow for New Mini-Games / Projects:**
   1. Pull latest changes first (`git pull origin master`).
-  2. Place each new mini-game under `games/<game-id>/` and register its card in `apps.js`.
+  2. Place each new mini-game at `/<game-id>/` (root-level so it serves cleanly at `https://phantoverse.com/<game-id>`) and register its card in `apps.js`.
   3. Stage, commit with a clear English message, and push to `origin master` (`.nojekyll` must remain at repo root).
 

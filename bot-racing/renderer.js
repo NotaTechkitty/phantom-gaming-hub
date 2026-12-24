@@ -9,7 +9,7 @@
  */
 
 const BotRenderer = (function () {
-  const ASSET_ROOT = "../../";
+  const ASSET_ROOT = "../";
   const STADIUM_IMAGE_PATH = "assets/background/stadium-top.webp";
   const TRACK_TILE_WIDTH = 512;
   const CURB_HEIGHT = 13;

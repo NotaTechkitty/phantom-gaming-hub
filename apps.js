@@ -30,7 +30,7 @@ const APPS = [
     description: "🏁 Pick your number, hit START, and watch the race — decide the winner! ⚡🏆",
     ctaLabel: "PLAY NOW",
     banner: "assets/bot-racing-banner.webp",
-    url: "games/bot-racing/index.html"
+    url: "bot-racing/"
   },
   {
     id: "phantom-slot-machine",
@@ -38,7 +38,7 @@ const APPS = [
     description: "Pull the lever. Hold your breath. Hit your number. Feeling lucky? Step up and play!",
     ctaLabel: "PLAY NOW",
     banner: "assets/phantom-slots/hero-baner.webp",
-    url: "games/phantom-slot-machine/index.html"
+    url: "phantom-slot-machine/"
   },
   {
     id: "horse-racing",
@@ -46,7 +46,7 @@ const APPS = [
     description: "🍀 Pick your lucky number and unleash your robo-steed in a wild sprint packed with ⚡ turbo boosts, ☄️ surprise meteors, and 🏁 nail-biting photo finishes. Ready to steal the crown? 👑",
     ctaLabel: "PLAY NOW",
     banner: "assets/horse-racing-banner.webp",
-    url: "games/horse-racing/index.html"
+    url: "horse-racing/"
   },
   {
     id: "bubble-pop",
@@ -54,7 +54,7 @@ const APPS = [
     description: "🫧 Pick your lucky bubble and hold your breath through every 💦 splashy pop and ✨ surprise twist—will yours outlast the crowd to claim the crown? 👑",
     ctaLabel: "PLAY NOW",
     banner: "assets/bubble-pop-banner.webp",
-    url: "games/bubble-pop/index.html"
+    url: "bubble-pop/"
   },
   {
     id: "pass-the-bomb",
