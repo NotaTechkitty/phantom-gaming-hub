@@ -80,7 +80,7 @@ When rendering multiple bots, racers, or teams on dark tracks, use high-saturati
 ## 5. Git & Deployment Workflow
 - **Git Executable (Windows):** `C:\Program Files\Git\cmd\git.exe` (invoke directly with `& "C:\Program Files\Git\cmd\git.exe"` if `git` is not in the current shell `PATH`).
 - **Repository & Remote:** `origin` -> `https://github.com/NotaTechkitty/phantom-gaming-hub.git`
-- **Default Branch & Live Host:** `master` (tracks `origin/master`; pushing to `master` deploys GitHub Pages at `https://notatechkitty.github.io/phantom-gaming-hub/`).
+- **Default Branch & Live Host:** `master` (tracks `origin/master`; pushing to `master` deploys GitHub Pages at `https://phantoverse.com/`).
 - **Author Identity:** `NotaTechKitty <nhatthien.leminh@gmail.com>`
 - **Workflow for New Mini-Games / Projects:**
   1. Pull latest changes first (`git pull origin master`).
