@@ -43,25 +43,27 @@ body {
 
 .top-bar-brand {
   display: inline-flex;
-  align-items: center;
-  gap: 10px;
+  align-items: flex-end;
+  gap: 8px;
   text-decoration: none;
 }
 
 .brand-logo-img {
-  width: 44px;
-  height: 44px;
+  height: 36px;
+  width: auto;
   object-fit: contain;
   flex-shrink: 0;
   display: block;
+  margin-bottom: 2px;
 }
 
 .brand-title-img {
-  height: 48px;
+  height: 58px;
   width: auto;
+  max-width: 58vw;
   object-fit: contain;
   display: block;
-  transform: translateY(-3px);
+  transform: none;
 }
 
 .top-bar-badge {
@@ -110,14 +112,14 @@ body {
 }
 
 .landing-logo-img {
-  width: 96px;
-  height: 96px;
+  height: 84px;
+  width: auto;
   object-fit: contain;
   display: block;
 }
 
 .landing-title-img {
-  width: min(330px, 90%);
+  width: min(360px, 95%);
   height: auto;
   object-fit: contain;
   display: block;

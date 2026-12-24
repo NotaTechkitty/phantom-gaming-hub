@@ -52,25 +52,27 @@ body {
 
 .top-bar-brand {
   display: inline-flex;
-  align-items: center;
-  gap: 8px;
+  align-items: flex-end;
+  gap: 6px;
   text-decoration: none;
 }
 
 .brand-logo-img {
-  width: 38px;
-  height: 38px;
+  height: 30px;
+  width: auto;
   object-fit: contain;
   flex-shrink: 0;
   display: block;
+  margin-bottom: 1px;
 }
 
 .brand-title-img {
-  height: 42px;
+  height: 48px;
   width: auto;
+  max-width: 52vw;
   object-fit: contain;
   display: block;
-  transform: translateY(-2px);
+  transform: none;
 }
 
 .room-id-pill {
