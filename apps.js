@@ -62,7 +62,7 @@ const APPS = [
     description: "🔥 The fuse is burning down fast — whoever holds the bomb last goes boom! ⚡ Stay sharp through random chaos and outlast your friends! 🏆",
     ctaLabel: "PLAY NOW",
     banner: "assets/pass-the-bomb-banner.webp",
-    url: "https://pass-the-bomb.phantom-arcade.workers.dev"
+    url: "https://bomb.phantoverse.com"
   },
   {
     id: "duck-race-arena",
