@@ -29,6 +29,8 @@ import {
   updateLobbyConfig,
 } from "./gameEngine";
 
+export const HOST_GRACE_PERIOD_MS = 60_000;
+
 export class PassTheBombRoom extends DurableObject<Env> {
   private roomState: RoomState | null = null;
 
@@ -66,9 +68,46 @@ export class PassTheBombRoom extends DurableObject<Env> {
     );
   }
 
-  private async scheduleNextAlarm(now: number): Promise<void> {
+  private hasActiveSockets(exclude?: WebSocket): boolean {
+    for (const ws of this.ctx.getWebSockets()) {
+      if (ws === exclude) continue;
+      if (ws.readyState === WebSocket.OPEN) return true;
+    }
+    return false;
+  }
+
+  private async destroyRoom(now: number, reason: string): Promise<void> {
+    for (const ws of this.ctx.getWebSockets()) {
+      this.sendJson(ws, { type: "ROOM_CLOSED", serverNow: now, reason });
+      try {
+        ws.close(4005, "Room closed");
+      } catch {
+        // ignore closed sockets
+      }
+    }
+    this.ctx.storage.sql.exec("DELETE FROM room_state");
+    this.roomState = null;
+    await this.ctx.storage.deleteAlarm();
+  }
+
+  private async scheduleNextAlarm(now: number, excludeWs?: WebSocket): Promise<void> {
     if (!this.roomState) {
       await this.ctx.storage.deleteAlarm();
+      return;
+    }
+    const deadline = this.roomState.hostReconnectDeadlineAt ?? null;
+    // In lobby or finished, stay fully hibernated unless empty OR waiting on Host grace period
+    if (this.roomState.phase === "lobby" || this.roomState.phase === "finished") {
+      if (deadline !== null) {
+        await this.ctx.storage.setAlarm(Math.max(now + 20, Math.ceil(deadline)));
+        return;
+      }
+      if (this.hasActiveSockets(excludeWs)) {
+        await this.ctx.storage.deleteAlarm();
+        return;
+      }
+      const cleanupAt = Math.max(now + 20, this.roomState.cleanupAt);
+      await this.ctx.storage.setAlarm(cleanupAt);
       return;
     }
     const nextAt = computeNextAlarmAt(this.roomState, now);
@@ -227,23 +266,45 @@ export class PassTheBombRoom extends DurableObject<Env> {
     const roomCode = (parts[parts.length - 1] || "ROOM01").toUpperCase();
     const roleParam = url.searchParams.get("role") === "host" ? "host" : "player";
 
-    const state = this.ensureRoom(roomCode, now);
     const pair = new WebSocketPair();
     const [client, server] = Object.values(pair);
 
     if (roleParam === "host") {
       const providedHostToken = url.searchParams.get("hostToken") || "";
-      if (state.hostToken && providedHostToken && providedHostToken !== state.hostToken) {
+      if (!this.roomState) {
+        server.accept();
+        this.sendJson(server, {
+          type: "ROOM_CLOSED",
+          serverNow: now,
+          reason: "Room no longer exists.",
+        });
+        server.close(4005, "Room closed");
+        return new Response(null, { status: 101, webSocket: client });
+      }
+      const state = this.roomState;
+      if (state.hostToken && providedHostToken !== state.hostToken) {
         server.accept();
         this.sendJson(server, {
           type: "ERROR",
           serverNow: now,
+          code: "INVALID_HOST_TOKEN",
           message: "Invalid host token for this room.",
         });
         server.close(4003, "Forbidden");
         return new Response(null, { status: 101, webSocket: client });
       }
 
+      // Close any stale host socket before attaching the reconnected host
+      for (const oldWs of this.ctx.getWebSockets("host")) {
+        try {
+          oldWs.close(4000, "Replaced by host reconnect");
+        } catch {
+          // ignore
+        }
+      }
+
+      const wasGrace = state.hostReconnectDeadlineAt != null;
+      state.hostReconnectDeadlineAt = null;
       const attachment: SocketAttachment = {
         role: "host",
         playerId: null,
@@ -256,15 +317,22 @@ export class PassTheBombRoom extends DurableObject<Env> {
       if (state.phase === "playing") {
         advanceRoomTo(state, now);
       }
-      this.sendJson(server, {
-        type: "FULL_STATE",
-        role: "host",
-        serverNow: now,
-        state: buildHostView(state, now),
-      });
+      if (wasGrace) {
+        this.persistState(now);
+        this.broadcastFullState(now);
+      } else {
+        this.sendJson(server, {
+          type: "FULL_STATE",
+          role: "host",
+          serverNow: now,
+          state: buildHostView(state, now),
+        });
+      }
       await this.scheduleNextAlarm(now);
       return new Response(null, { status: 101, webSocket: client });
     }
+
+    const state = this.ensureRoom(roomCode, now);
 
     // Player connection
     const name = url.searchParams.get("name") || "PLAYER";
@@ -359,6 +427,25 @@ export class PassTheBombRoom extends DurableObject<Env> {
 
     if (msg.type === "PING") {
       this.sendJson(ws, { type: "PONG", serverNow: now, clientTs: msg.clientTs });
+      return;
+    }
+
+    if (msg.type === "HOST_RECONNECT") {
+      const matchCode = (msg.roomCode || "").toUpperCase() === state.roomCode;
+      const matchToken = Boolean(msg.hostToken && msg.hostToken === state.hostToken);
+      if (!matchCode || !matchToken) {
+        this.sendJson(ws, {
+          type: "ERROR",
+          serverNow: now,
+          code: "INVALID_HOST_TOKEN",
+          message: "Invalid host token for this room.",
+        });
+        return;
+      }
+      state.hostReconnectDeadlineAt = null;
+      this.persistState(now);
+      this.broadcastFullState(now);
+      await this.scheduleNextAlarm(now);
       return;
     }
 
@@ -460,6 +547,10 @@ export class PassTheBombRoom extends DurableObject<Env> {
           await this.scheduleNextAlarm(now);
           return;
         }
+        case "HOST_CLOSE_ROOM": {
+          await this.destroyRoom(now, "Host closed the room.");
+          return;
+        }
         default:
           return;
       }
@@ -512,25 +603,50 @@ export class PassTheBombRoom extends DurableObject<Env> {
 
   async webSocketClose(ws: WebSocket, code: number): Promise<void> {
     if (!this.roomState) return;
-    const att = this.getAttachment(ws);
-    if (!att || att.role !== "player" || att.playerId === null) return;
-    // Ignore close events caused by replacing the socket with a newer session
-    if (code === 4000) return;
+    // Ignore close events caused by socket replacement or explicit room teardown
+    if (code === 4000 || code === 4005) return;
 
     const now = Date.now();
+    const att = this.getAttachment(ws);
+
+    if (!att || att.role === "host") {
+      if (att && att.role === "host") {
+        const anotherHostOpen = this.ctx
+          .getWebSockets("host")
+          .some((other) => other !== ws && other.readyState === WebSocket.OPEN);
+        if (!anotherHostOpen) {
+          // Unexpected disconnect / tab close: keep room alive for 60s grace period
+          this.roomState.hostReconnectDeadlineAt = now + HOST_GRACE_PERIOD_MS;
+          this.persistState(now);
+          this.broadcastFullState(now);
+          await this.scheduleNextAlarm(now, ws);
+          return;
+        }
+      }
+      return;
+    }
+
+    if (att.playerId === null) return;
+
     const stillConnected = this.ctx
       .getWebSockets(`p:${att.playerId}`)
       .some((other) => other !== ws && other.readyState === WebSocket.OPEN);
     if (stillConnected) return;
 
     const ev = handlePlayerDisconnect(this.roomState, att.playerId, now);
+    if (
+      (this.roomState.phase === "lobby" || this.roomState.phase === "finished") &&
+      !this.hasActiveSockets(ws)
+    ) {
+      this.roomState.cleanupAt = now + this.roomState.config.cleanup.idleRoomTtlMs;
+    }
     this.persistState(now);
     if (ev.exploded || ev.gameOver) {
       this.broadcastFullState(now, this.roomState.bombs[0]?.holderId);
     } else {
       this.broadcastDelta(now, { reason: "disconnect", logs: this.roomState.logs.slice(-4) });
     }
-    await this.scheduleNextAlarm(now);
+    await this.scheduleNextAlarm(now, ws);
   }
 
   async webSocketError(ws: WebSocket): Promise<void> {
@@ -541,6 +657,22 @@ export class PassTheBombRoom extends DurableObject<Env> {
     if (!this.roomState) return;
     const state = this.roomState;
     const now = Date.now();
+
+    // Host 60s reconnect grace period expired without host returning -> tear down room completely
+    if (
+      typeof state.hostReconnectDeadlineAt === "number" &&
+      now >= state.hostReconnectDeadlineAt - 20
+    ) {
+      const hostOnline = this.ctx
+        .getWebSockets("host")
+        .some((s) => s.readyState === WebSocket.OPEN);
+      if (!hostOnline) {
+        await this.destroyRoom(now, "Host disconnected for too long. Room closed.");
+        return;
+      }
+      state.hostReconnectDeadlineAt = null;
+      this.persistState(now);
+    }
 
     if (state.phase === "intermission") {
       if (state.roundStartAt !== null && now >= state.roundStartAt - 20) {
@@ -553,13 +685,12 @@ export class PassTheBombRoom extends DurableObject<Env> {
     }
 
     if (state.phase === "lobby" || state.phase === "finished") {
-      if (this.ctx.getWebSockets().length === 0 && now >= state.cleanupAt - 20) {
+      if (!this.hasActiveSockets() && now >= state.cleanupAt - 20) {
         this.ctx.storage.sql.exec("DELETE FROM room_state");
         this.roomState = null;
         await this.ctx.storage.deleteAlarm();
         return;
       }
-      state.cleanupAt = now + state.config.cleanup.idleRoomTtlMs;
       await this.scheduleNextAlarm(now);
       return;
     }
@@ -603,7 +734,7 @@ export class PassTheBombRoom extends DurableObject<Env> {
         this.broadcastDelta(now, { reason: "effect_expired" });
       } else if (critical) {
         this.persistState(now);
-      } else {
+      } else if (this.hasActiveSockets()) {
         // Periodic lightweight heartbeat sync so clients stay exact without SQLite writes
         this.broadcastDelta(now, { reason: "tick" });
       }

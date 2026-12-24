@@ -48,16 +48,20 @@ body {
   text-decoration: none;
 }
 
-.brand-text {
-  font-family: "Fredoka", sans-serif;
-  font-size: clamp(20px, 2.4vw, 28px);
-  font-weight: 700;
-  letter-spacing: 0.8px;
-  background: linear-gradient(180deg, #ffe24a 0%, #ff9f2e 52%, #e84e36 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  -webkit-text-stroke: 1.5px #4a2314;
-  filter: drop-shadow(0 2px 0 rgba(74, 35, 20, 0.25));
+.brand-logo-img {
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+  flex-shrink: 0;
+  display: block;
+}
+
+.brand-title-img {
+  height: 48px;
+  width: auto;
+  object-fit: contain;
+  display: block;
+  transform: translateY(-3px);
 }
 
 .top-bar-badge {
@@ -105,16 +109,18 @@ body {
   gap: 10px;
 }
 
-.landing-brand h1 {
-  font-family: "Fredoka", sans-serif;
-  font-size: clamp(30px, 7vw, 40px);
-  font-weight: 700;
-  letter-spacing: 0.8px;
-  background: linear-gradient(180deg, #ffe24a 0%, #ff9f2e 52%, #e84e36 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  -webkit-text-stroke: 1.8px #4a2314;
-  filter: drop-shadow(0 3px 0 rgba(74, 35, 20, 0.25));
+.landing-logo-img {
+  width: 96px;
+  height: 96px;
+  object-fit: contain;
+  display: block;
+}
+
+.landing-title-img {
+  width: min(330px, 90%);
+  height: auto;
+  object-fit: contain;
+  display: block;
 }
 
 .landing-actions {
@@ -214,6 +220,49 @@ body {
   border: 1px solid #fecaca;
   border-radius: 10px;
   padding: 8px 10px;
+}
+
+.host-resume-banner {
+  width: 100%;
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.host-resume-btn {
+  flex: 1;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 2px solid #f59e0b;
+  background: #fffbeb;
+  color: #78350f;
+  font-family: "Nunito", sans-serif;
+  font-size: 13.5px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.12s ease, background 0.12s ease;
+}
+
+.host-resume-btn:hover {
+  background: #fef3c7;
+  transform: translateY(-1px);
+}
+
+.host-resume-close {
+  width: 40px;
+  border-radius: 12px;
+  border: 2px solid #eadbc0;
+  background: #fff;
+  color: #6b7280;
+  font-weight: 900;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.host-resume-close:hover {
+  background: #fef2f2;
+  color: #b91c1c;
+  border-color: #fecaca;
 }
 
 .field-label {

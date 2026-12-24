@@ -108,6 +108,7 @@ export function createInitialRoomState(
     pausedAt: null,
     nextRollAt: null,
     roundStartAt: null,
+    hostReconnectDeadlineAt: null,
     cleanupAt: now + config.cleanup.idleRoomTtlMs,
     logs: [{ id: 1, text: `🏠 Room ${roomCode.toUpperCase()} created.`, ts: now }],
     scoreLogs: [],
@@ -1423,6 +1424,10 @@ export function finishMatch(state: RoomState, now: number, endedEarly: boolean):
 export function computeNextAlarmAt(state: RoomState, now: number): number | null {
   const candidates: number[] = [];
 
+  if (typeof state.hostReconnectDeadlineAt === "number") {
+    candidates.push(state.hostReconnectDeadlineAt);
+  }
+
   if (state.phase === "playing") {
     if (state.nextRollAt !== null) candidates.push(state.nextRollAt);
     for (const bomb of state.bombs) {
@@ -1597,6 +1602,10 @@ export function buildPlayerView(state: RoomState, playerId: number | null, now: 
     totalRounds: state.config.rounds,
     roundStartAt: state.roundStartAt,
     showTimer: state.showTimer,
+    hostDisconnected:
+      typeof state.hostReconnectDeadlineAt === "number" &&
+      state.hostReconnectDeadlineAt > now,
+    hostReconnectDeadlineAt: state.hostReconnectDeadlineAt ?? null,
     me,
     isHolding: Boolean(me && me.alive && state.bombs.some((b) => b.holderId === me.id)),
     aliveCount,

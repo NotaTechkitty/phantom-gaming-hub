@@ -85,6 +85,7 @@
   cancelQuitBtn.addEventListener("click", () => quitModal.classList.add("hidden"));
   confirmQuitBtn.addEventListener("click", () => {
     intentionallyClosed = true;
+    clearSession(roomCode);
     if (window.FreezeFX) window.FreezeFX.unfreeze(200);
     if (ws) ws.close();
     window.location.href = "/";
@@ -159,6 +160,9 @@
   let reconnectTimer = null;
   let intentionallyClosed = false;
   let wasFrozen = false;
+  let lastPlayerAlive = true;
+  let gameOverDelayTimer = null;
+  let delayedFinishDone = false;
 
   // Hold to Pass local state
   let isHoldingBtn = false;
@@ -180,14 +184,6 @@
     } catch {
       // ignore
     }
-    if (!devSeat) {
-      try {
-        const fromLocal = JSON.parse(localStorage.getItem(key) || "null");
-        if (fromLocal && fromLocal.sessionToken) return fromLocal;
-      } catch {
-        // ignore
-      }
-    }
     return null;
   }
 
@@ -198,12 +194,15 @@
     } catch {
       // ignore
     }
-    if (!devSeat) {
-      try {
-        localStorage.setItem(key, JSON.stringify(data));
-      } catch {
-        // ignore
-      }
+  }
+
+  function clearSession(code) {
+    if (!code) return;
+    const key = storageKey(code);
+    try {
+      sessionStorage.removeItem(key);
+    } catch {
+      // ignore
     }
   }
 
@@ -379,11 +378,16 @@
       }
 
       if (msg.type === "FULL_STATE" && msg.role === "player") {
+        playerState = msg.state;
         if (msg.sessionToken) {
           sessionToken = msg.sessionToken;
-          saveSession(roomCode, { sessionToken, playerName, roomCode });
+          saveSession(roomCode, {
+            sessionToken,
+            playerName,
+            playerId: msg.state?.me?.id ?? null,
+            roomCode,
+          });
         }
-        playerState = msg.state;
         if (msg.receivedBomb) {
           vibrate([70, 40, 70]);
           showFeedback("");
@@ -410,10 +414,18 @@
         cancelLocalHold(false);
       } else if (msg.type === "KICKED") {
         intentionallyClosed = true;
+        clearSession(roomCode);
         syncFreezeOverlay(false);
         joinErrorEl.textContent = msg.reason;
         joinErrorEl.classList.remove("hidden");
         showOnly(joinScreenEl);
+      } else if (msg.type === "ROOM_CLOSED") {
+        intentionallyClosed = true;
+        cancelLocalHold(false);
+        syncFreezeOverlay(false);
+        clearSession(roomCode);
+        window.location.href = "/?closed=1";
+        return;
       } else if (msg.type === "ERROR") {
         if (msg.code === "PASSWORD_REQUIRED" || msg.code === "WRONG_PASSWORD") {
           intentionallyClosed = true;
@@ -428,8 +440,15 @@
       }
     };
 
-    ws.onclose = () => {
+    ws.onclose = (event) => {
       cancelLocalHold(false);
+      if (event && event.code === 4005) {
+        intentionallyClosed = true;
+        syncFreezeOverlay(false);
+        clearSession(roomCode);
+        window.location.href = "/?closed=1";
+        return;
+      }
       if (intentionallyClosed) return;
       mobileConnBannerEl.classList.remove("hidden");
       reconnectTimer = setTimeout(connect, 1500);
@@ -445,7 +464,25 @@
       topRoomIdPillEl.classList.remove("hidden");
     }
 
+    // Show non-blocking banner if Host disconnected and is in 60s reconnect grace period
+    if (playerState.hostDisconnected && ws && ws.readyState === WebSocket.OPEN) {
+      const deadline = playerState.hostReconnectDeadlineAt || 0;
+      const secsLeft = Math.max(0, Math.ceil((deadline - serverNowEstimate()) / 1000));
+      mobileConnBannerEl.textContent = secsLeft > 0
+        ? `Waiting for Host to reconnect... (${secsLeft}s)`
+        : "Waiting for Host to reconnect...";
+      mobileConnBannerEl.classList.remove("hidden");
+    } else if (ws && ws.readyState === WebSocket.OPEN) {
+      mobileConnBannerEl.classList.add("hidden");
+    }
+
     if (playerState.phase === "lobby") {
+      if (gameOverDelayTimer) {
+        clearTimeout(gameOverDelayTimer);
+        gameOverDelayTimer = null;
+      }
+      lastPlayerAlive = true;
+      delayedFinishDone = false;
       syncFreezeOverlay(false);
       showOnly(lobbyScreenEl);
       if (me) {
@@ -458,10 +495,33 @@
     }
 
     if (playerState.phase === "finished" && playerState.endgameSummary) {
+      const sum = playerState.endgameSummary;
+      const expLog = Array.isArray(sum.explosionLog) ? sum.explosionLog : [];
+      const lastExp = expLog.length > 0 ? expLog[expLog.length - 1] : null;
+      const wasLastExploded = Boolean(
+        me && !me.alive && (lastPlayerAlive || (lastExp && lastExp.playerId === me.id))
+      );
+
+      // Show the Game Over artwork for 2s before revealing final ranking to the last exploded player
+      if (wasLastExploded && !delayedFinishDone) {
+        syncFreezeOverlay(false);
+        showOnly(gameOverScreenEl);
+        cancelLocalHold(false);
+        gameOverPlayerNameEl.textContent = `#${me.id} ${me.name}`;
+        if (!gameOverDelayTimer) {
+          gameOverDelayTimer = setTimeout(() => {
+            gameOverDelayTimer = null;
+            delayedFinishDone = true;
+            lastPlayerAlive = false;
+            renderPlayerState();
+          }, 2000);
+        }
+        return;
+      }
+
       syncFreezeOverlay(false);
       showOnly(endgameScreenEl);
       cancelLocalHold(false);
-      const sum = playerState.endgameSummary;
       endWinnerNameEl.textContent = sum.winner
         ? `#${sum.winner.id} ${sum.winner.name} (${sum.winner.score.toFixed(1)} pts)`
         : "Game Over";
@@ -484,8 +544,15 @@
     const bomb = playerState.bombs[0];
     const showTimer = Boolean(playerState.showTimer);
 
+    if (me && me.alive && me.role === "player") {
+      lastPlayerAlive = true;
+    }
+
     // Game Over artwork screen when eliminated or late-join
     if (!me || me.role === "spectator" || !me.alive) {
+      if (me && !me.alive) {
+        lastPlayerAlive = false;
+      }
       syncFreezeOverlay(false);
       showOnly(gameOverScreenEl);
       cancelLocalHold(false);

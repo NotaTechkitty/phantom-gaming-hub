@@ -3,11 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Pass The Bomb! — Host Screen</title>
+  <title>Pass The Bomb</title>
+  <link rel="icon" type="image/png" href="assets/favicon-pass-the-bomb.png?v=2" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=5" />
+  <link rel="stylesheet" href="styles.css?v=8" />
 </head>
 <body>
   <header class="top-bar">
@@ -17,14 +18,8 @@
     </div>
 
     <div class="brand-title">
-      <svg width="46" height="46" viewBox="0 0 64 64" aria-hidden="true">
-        <path d="M40 16 C44 10, 50 10, 54 14" stroke="#9e6d40" stroke-width="4" fill="none" stroke-linecap="round"/>
-        <circle cx="54" cy="14" r="5" fill="#ffd13b"/>
-        <circle cx="54" cy="14" r="2.5" fill="#ff5a2a"/>
-        <rect x="33" y="14" width="10" height="8" rx="2" transform="rotate(28 38 18)" fill="#5a6069"/>
-        <circle cx="28" cy="36" r="20" fill="#2c323b" stroke="#181c22" stroke-width="3"/>
-      </svg>
-      <span class="brand-text">PASS THE BOMB!</span>
+      <img src="assets/logo-pass-the-bomb.webp?v=2" alt="Pass The Bomb logo" class="brand-logo-img" width="60" height="60" decoding="async" />
+      <img src="assets/title-pass-the-bomb.webp?v=2" alt="Pass The Bomb" class="brand-title-img" width="186" height="76" decoding="async" />
     </div>
 
     <div class="round-qr">
@@ -32,7 +27,7 @@
         <div id="roundLabel">LOBBY</div>
         <div class="join-url" id="joinUrlText">Scan QR to Join</div>
       </div>
-      <button type="button" class="qr-box" id="qrCopyBtn" title="Click to copy join link"></button>
+      <button type="button" class="qr-box" id="qrCopyBtn" title="Click to enlarge QR code" aria-label="Enlarge QR code"></button>
     </div>
   </header>
 
@@ -43,7 +38,7 @@
       <button class="btn finish-btn" id="finishMatchBtn" hidden>Finish</button>
       <button class="btn menu-btn" id="hostMenuBtn" hidden aria-expanded="false" aria-controls="hostMenuPanel">☰ Host Menu</button>
       <button class="btn primary" id="startMatchBtn" disabled>Start Match</button>
-      <button class="btn" id="lobbySettingsBtn">⚙ Lobby Settings</button>
+      <button class="btn" id="lobbySettingsBtn" disabled>⚙ Lobby Setup</button>
       <button class="btn" id="copyJoinBtn">Copy Join Link</button>
       <button class="btn quit-nav-btn" id="hostQuitBtn">Quit</button>
 
@@ -84,9 +79,12 @@
 
     <!-- Center Arena -->
     <section class="arena" id="arena">
-      <!-- Lobby Setup Card -->
+      <!-- Unified Lobby Setup Card / Read-Only Overlay during Match -->
       <div class="lobby-card" id="lobbyCard">
-        <h2>🎮 LOBBY SETUP</h2>
+        <div class="lobby-card-header">
+          <h2>🎮 LOBBY SETUP</h2>
+          <button type="button" class="btn settings-close-btn hidden" id="closeLobbyCardBtn" aria-label="Close Lobby Setup">✕</button>
+        </div>
         <p class="lobby-sub">Scan the QR code or share the link to join (<strong id="lobbySecurityBadge">🔓 Open Room</strong> · Max <strong id="lobbyMaxPlayersLabel">20</strong> players).</p>
 
         <div class="lobby-config-grid">
@@ -163,56 +161,30 @@
   <!-- Connection Banner -->
   <div class="conn-toast hidden" id="connToast">Reconnecting to room...</div>
 
-  <!-- Lobby Settings Modal (fallback so settings are always reachable) -->
-  <div class="modal-backdrop hidden" id="lobbySettingsModal" role="dialog" aria-modal="true" aria-labelledby="lobbySettingsModalTitle">
-    <div class="result-modal" style="max-width:440px;">
-      <div class="result-modal-header">
-        <h2 id="lobbySettingsModalTitle">⚙ Lobby Settings</h2>
-        <button class="btn settings-close-btn" id="closeLobbySettingsBtn" aria-label="Close settings">✕</button>
-      </div>
-      <div class="lobby-config-grid">
-        <label class="cfg-field">
-          <span>Rounds</span>
-          <input type="number" id="modalCfgRounds" min="1" max="10" value="4" />
-        </label>
-        <label class="cfg-field">
-          <span>Intermission (s)</span>
-          <input type="number" id="modalCfgIntermission" min="2" max="20" value="6" />
-        </label>
-        <label class="cfg-field">
-          <span>Min Players</span>
-          <input type="number" id="modalCfgMinPlayers" min="2" max="20" value="3" />
-        </label>
-        <label class="cfg-field">
-          <span>Round Sec Override</span>
-          <input type="number" id="modalCfgRoundSecOverride" min="10" max="300" placeholder="Auto" />
-        </label>
-      </div>
-      <label class="setting-row toggle-row lobby-toggle" for="modalCfgShowTimer">
-        <span class="setting-label-group">
-          <span class="setting-title">Show Bomb Timer</span>
-          <span class="setting-hint">Automatically hides as ??:?? below 60% time</span>
-        </span>
-        <span class="toggle-switch">
-          <input type="checkbox" id="modalCfgShowTimer" checked />
-          <span class="toggle-slider"></span>
-        </span>
-      </label>
-      <div class="result-modal-actions">
-        <button class="btn primary" id="applyLobbySettingsBtn">Save &amp; Close</button>
+  <!-- Quit Confirmation Modal -->
+  <div class="modal-backdrop hidden" id="hostQuitModal" role="dialog" aria-modal="true" aria-labelledby="hostQuitModalTitle">
+    <div class="result-modal" style="max-width:360px;text-align:center;">
+      <h2 id="hostQuitModalTitle">Quit &amp; Close Room?</h2>
+      <p style="font-size:13.5px;font-weight:700;color:var(--text-muted);">Closing this room will disconnect all players and send them back to the mode menu.</p>
+      <div class="result-modal-actions" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px;">
+        <button class="btn" id="cancelHostQuitBtn">Cancel</button>
+        <button class="btn quit-nav-btn" id="confirmHostQuitBtn">Quit &amp; Close</button>
       </div>
     </div>
   </div>
 
-  <!-- Quit Confirmation Modal -->
-  <div class="modal-backdrop hidden" id="hostQuitModal" role="dialog" aria-modal="true" aria-labelledby="hostQuitModalTitle">
-    <div class="result-modal" style="max-width:340px;text-align:center;">
-      <h2 id="hostQuitModalTitle">Quit to Menu?</h2>
-      <p style="font-size:13.5px;font-weight:700;color:var(--text-muted);">Are you sure you want to leave the host screen?</p>
-      <div class="result-modal-actions" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px;">
-        <button class="btn" id="cancelHostQuitBtn">Cancel</button>
-        <button class="btn quit-nav-btn" id="confirmHostQuitBtn">Quit to Menu</button>
+  <!-- Enlarged QR Modal (60-70% screen) -->
+  <div class="modal-backdrop hidden" id="qrZoomModal" role="dialog" aria-modal="true" aria-labelledby="qrZoomTitle">
+    <div class="qr-zoom-card">
+      <div class="qr-zoom-header">
+        <div>
+          <h2 id="qrZoomTitle">SCAN TO JOIN</h2>
+          <div class="qr-zoom-code">ROOM: <strong id="qrZoomRoomCode">------</strong></div>
+        </div>
+        <button type="button" class="btn settings-close-btn" id="closeQrZoomBtn" aria-label="Close QR">✕</button>
       </div>
+      <div class="qr-zoom-svg" id="qrZoomSvg"></div>
+      <div class="qr-zoom-meta" id="qrZoomMeta"></div>
     </div>
   </div>
 
@@ -258,6 +230,6 @@
   </div>
 
   <script src="qr.js?v=4" defer></script>
-  <script src="host.js?v=5" defer></script>
+  <script src="host.js?v=8" defer></script>
 </body>
 </html>

@@ -57,6 +57,14 @@ const APPS = [
     url: "games/bubble-pop/index.html"
   },
   {
+    id: "pass-the-bomb",
+    title: "PASS THE BOMB",
+    description: "🔥 The fuse is burning down fast — whoever holds the bomb last goes boom! ⚡ Stay sharp through random chaos and outlast your friends! 🏆",
+    ctaLabel: "PLAY NOW",
+    banner: "assets/pass-the-bomb-banner.webp",
+    url: "https://pass-the-bomb.phantom-arcade.workers.dev"
+  },
+  {
     id: "duck-race-arena",
     title: "DUCK RACE ARENA",
     description: "🦆 Chaotic 80-duck race simulator with custom randomizer presets. Jump in and race instantly!",

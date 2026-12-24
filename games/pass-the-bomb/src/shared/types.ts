@@ -110,6 +110,7 @@ export interface RoomState {
   pausedAt: number | null;
   nextRollAt: number | null;
   roundStartAt: number | null;
+  hostReconnectDeadlineAt?: number | null;
   cleanupAt: number;
   logs: LogEntry[];
   scoreLogs: LogEntry[];
@@ -228,6 +229,8 @@ export interface PlayerView {
   totalRounds: number;
   roundStartAt: number | null;
   showTimer: boolean;
+  hostDisconnected?: boolean;
+  hostReconnectDeadlineAt?: number | null;
   me: PublicPlayerSummary | null;
   isHolding: boolean;
   aliveCount: number;
@@ -251,6 +254,8 @@ export type ClientMessage =
   | { type: "HOST_FINISH_MATCH" }
   | { type: "HOST_TOGGLE_TIMER"; showTimer: boolean }
   | { type: "HOST_RESET_LOBBY" }
+  | { type: "HOST_CLOSE_ROOM" }
+  | { type: "HOST_RECONNECT"; roomCode: string; hostToken: string }
   | { type: "PASS_HOLD_START" }
   | { type: "PASS_HOLD_CANCEL" }
   | { type: "PASS_COMMIT" }
@@ -290,6 +295,7 @@ export type ServerMessage =
     }
   | { type: "PASS_REJECTED"; serverNow: number; reason: string }
   | { type: "KICKED"; serverNow: number; reason: string }
+  | { type: "ROOM_CLOSED"; serverNow: number; reason: string }
   | { type: "ERROR"; serverNow: number; message: string; code?: string }
   | { type: "PONG"; serverNow: number; clientTs: number };
 

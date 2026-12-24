@@ -29,21 +29,19 @@
 
   const startMatchBtn = document.getElementById("startMatchBtn");
   const lobbySettingsBtn = document.getElementById("lobbySettingsBtn");
+  const closeLobbyCardBtn = document.getElementById("closeLobbyCardBtn");
   const copyJoinBtn = document.getElementById("copyJoinBtn");
   const hostQuitBtn = document.getElementById("hostQuitBtn");
-
-  const lobbySettingsModal = document.getElementById("lobbySettingsModal");
-  const closeLobbySettingsBtn = document.getElementById("closeLobbySettingsBtn");
-  const applyLobbySettingsBtn = document.getElementById("applyLobbySettingsBtn");
-  const modalCfgRoundsEl = document.getElementById("modalCfgRounds");
-  const modalCfgIntermissionEl = document.getElementById("modalCfgIntermission");
-  const modalCfgMinPlayersEl = document.getElementById("modalCfgMinPlayers");
-  const modalCfgRoundSecOverrideEl = document.getElementById("modalCfgRoundSecOverride");
-  const modalCfgShowTimerEl = document.getElementById("modalCfgShowTimer");
 
   const hostQuitModal = document.getElementById("hostQuitModal");
   const cancelHostQuitBtn = document.getElementById("cancelHostQuitBtn");
   const confirmHostQuitBtn = document.getElementById("confirmHostQuitBtn");
+
+  const qrZoomModal = document.getElementById("qrZoomModal");
+  const qrZoomRoomCodeEl = document.getElementById("qrZoomRoomCode");
+  const qrZoomSvgEl = document.getElementById("qrZoomSvg");
+  const qrZoomMetaEl = document.getElementById("qrZoomMeta");
+  const closeQrZoomBtn = document.getElementById("closeQrZoomBtn");
 
   const playersListCountEl = document.getElementById("playersListCount");
   const playersLayerEl = document.getElementById("playersLayer");
@@ -94,6 +92,8 @@
   let lastSnapshotServerNow = 0;
   let hostState = null;
   let reconnectTimer = null;
+  let hostClosingRoom = false;
+  let lobbySetupOverlayOpen = false;
   let bannerText = "";
   let bannerUntil = 0;
   let modalDismissedForFinished = false;
@@ -156,29 +156,47 @@
     }
   }
 
+  function clearHostSession() {
+    try {
+      localStorage.removeItem(HOST_SESSION_KEY);
+    } catch {
+      // ignore
+    }
+  }
+
   async function ensureRoomSession() {
     const urlParams = new URLSearchParams(window.location.search);
     const urlRoom = (urlParams.get("room") || "").trim().toUpperCase();
     let stored = null;
     try {
-      stored = JSON.parse(sessionStorage.getItem(HOST_SESSION_KEY) || "null");
+      stored = JSON.parse(localStorage.getItem(HOST_SESSION_KEY) || "null");
     } catch {
       stored = null;
     }
 
-    if (urlRoom && stored && stored.roomCode === urlRoom && stored.hostToken) {
-      roomCode = stored.roomCode;
-      hostToken = stored.hostToken;
-      return;
+    if (urlRoom) {
+      if (stored && stored.roomCode === urlRoom && stored.hostToken) {
+        roomCode = stored.roomCode;
+        hostToken = stored.hostToken;
+        return true;
+      }
+      // URL specifies a room without a matching local hostToken -> do not hijack/recreate
+      clearHostSession();
+      window.location.href = "/?closed=1";
+      return false;
     }
 
-    if (!urlRoom && stored && stored.roomCode && stored.hostToken) {
-      const check = await fetch(`/api/rooms/${stored.roomCode}/info`).catch(() => null);
+    if (stored && stored.roomCode && stored.hostToken) {
+      const check = await fetch(`/api/rooms/${encodeURIComponent(stored.roomCode)}/info`).catch(() => null);
       if (check && check.ok) {
         roomCode = stored.roomCode;
         hostToken = stored.hostToken;
-        return;
+        const nextUrl = new URL(window.location.href);
+        nextUrl.searchParams.set("room", roomCode);
+        window.history.replaceState({}, "", nextUrl.toString());
+        return true;
       }
+      clearHostSession();
     }
 
     const res = await fetch("/api/rooms", { method: "POST" });
@@ -186,13 +204,14 @@
     roomCode = data.roomCode;
     hostToken = data.hostToken;
     try {
-      sessionStorage.setItem(HOST_SESSION_KEY, JSON.stringify({ roomCode, hostToken }));
+      localStorage.setItem(HOST_SESSION_KEY, JSON.stringify({ roomCode, hostToken }));
     } catch {
       // ignore
     }
     const nextUrl = new URL(window.location.href);
     nextUrl.searchParams.set("room", roomCode);
     window.history.replaceState({}, "", nextUrl.toString());
+    return true;
   }
 
   function updateQrDisplay() {
@@ -215,6 +234,9 @@
 
     ws.onopen = () => {
       connToastEl.classList.add("hidden");
+      if (roomCode && hostToken) {
+        sendWs({ type: "HOST_RECONNECT", roomCode, hostToken });
+      }
     };
 
     ws.onmessage = (event) => {
@@ -242,14 +264,28 @@
           bannerUntil = Date.now() + 2600;
         }
         renderHostState();
+      } else if (msg.type === "ROOM_CLOSED") {
+        hostClosingRoom = true;
+        if (reconnectTimer) clearTimeout(reconnectTimer);
+        clearHostSession();
+        window.location.href = "/?closed=1";
+        return;
       } else if (msg.type === "ERROR") {
+        if (msg.code === "INVALID_HOST_TOKEN") {
+          hostClosingRoom = true;
+          if (reconnectTimer) clearTimeout(reconnectTimer);
+          clearHostSession();
+          window.location.href = "/";
+          return;
+        }
         bannerText = msg.message;
         bannerUntil = Date.now() + 3000;
         renderBanner();
       }
     };
 
-    ws.onclose = () => {
+    ws.onclose = (event) => {
+      if (hostClosingRoom || event.code === 4005) return;
       connToastEl.classList.remove("hidden");
       reconnectTimer = setTimeout(connectWebSocket, 1500);
     };
@@ -291,15 +327,16 @@
       ? "FINISHED"
       : `ROUND ${hostState.currentRound} / ${hostState.totalRounds}`;
 
-    // Controls visibility: Lobby shows Start + Lobby Settings + Copy + Quit; In-match shows Pause + Finish + Host Menu + Quit
+    // Controls visibility: Lobby Setup button is always present (disabled while open in Lobby; read-only overlay during match)
     startMatchBtn.hidden = !isLobby;
-    lobbySettingsBtn.hidden = !isLobby;
+    lobbySettingsBtn.hidden = false;
     copyJoinBtn.hidden = !isLobby;
     pauseResumeBtn.hidden = !inMatch || isFinished;
     finishMatchBtn.hidden = !inMatch || isFinished;
     hostMenuBtn.hidden = !inMatch;
 
     if (isLobby) {
+      lobbySetupOverlayOpen = false;
       hostMenuPanel.classList.add("hidden");
       hostMenuBtn.setAttribute("aria-expanded", "false");
     }
@@ -310,37 +347,48 @@
     pauseResumeBtn.textContent = isPaused ? "▶ Resume" : "⏸ Pause";
     pauseResumeBtn.classList.toggle("primary", true);
 
-    // Sync Lobby config fields if not actively focused
+    // Sync unified Lobby Setup config fields
+    const cfg = hostState.configSummary;
+    if (document.activeElement !== cfgRoundsEl) cfgRoundsEl.value = cfg.rounds;
+    if (document.activeElement !== cfgIntermissionEl) cfgIntermissionEl.value = cfg.intermissionSec;
+    if (document.activeElement !== cfgMinPlayersEl) cfgMinPlayersEl.value = cfg.minPlayers;
+    if (document.activeElement !== cfgRoundSecOverrideEl) {
+      cfgRoundSecOverrideEl.value = cfg.roundSecOverride ?? "";
+    }
+    cfgShowTimerEl.checked = cfg.showTimer;
+    if (lobbySecurityBadgeEl) {
+      lobbySecurityBadgeEl.textContent = hostState.hasPassword ? "🔒 Password Protected" : "🔓 Open Room";
+    }
+    if (lobbyMaxPlayersLabelEl) {
+      lobbyMaxPlayersLabelEl.textContent = cfg.maxPlayers;
+    }
+
+    // Lock config fields during active match (editable only in lobby or after finish/reset)
+    const inputsLocked = !isLobby && !isFinished;
+    for (const el of [cfgRoundsEl, cfgIntermissionEl, cfgMinPlayersEl, cfgRoundSecOverrideEl, cfgShowTimerEl]) {
+      el.disabled = inputsLocked;
+    }
+
     if (isLobby) {
-      const cfg = hostState.configSummary;
-      if (document.activeElement !== cfgRoundsEl) cfgRoundsEl.value = cfg.rounds;
-      if (document.activeElement !== cfgIntermissionEl) cfgIntermissionEl.value = cfg.intermissionSec;
-      if (document.activeElement !== cfgMinPlayersEl) cfgMinPlayersEl.value = cfg.minPlayers;
-      if (document.activeElement !== cfgRoundSecOverrideEl) {
-        cfgRoundSecOverrideEl.value = cfg.roundSecOverride ?? "";
-      }
-      cfgShowTimerEl.checked = cfg.showTimer;
-      if (modalCfgRoundsEl) modalCfgRoundsEl.value = cfg.rounds;
-      if (modalCfgIntermissionEl) modalCfgIntermissionEl.value = cfg.intermissionSec;
-      if (modalCfgMinPlayersEl) modalCfgMinPlayersEl.value = cfg.minPlayers;
-      if (modalCfgRoundSecOverrideEl) modalCfgRoundSecOverrideEl.value = cfg.roundSecOverride ?? "";
-      if (modalCfgShowTimerEl) modalCfgShowTimerEl.checked = cfg.showTimer;
-      if (lobbySecurityBadgeEl) {
-        lobbySecurityBadgeEl.textContent = hostState.hasPassword ? "🔒 Password Protected" : "🔓 Open Room";
-      }
-      if (lobbyMaxPlayersLabelEl) {
-        lobbyMaxPlayersLabelEl.textContent = cfg.maxPlayers;
-      }
       lobbyStatusHintEl.textContent =
         connectedActive >= cfg.minPlayers
           ? `✅ ${connectedActive} / ${cfg.maxPlayers} players ready. Click Start Match!`
           : connectedActive >= 1
           ? `⚡ ${connectedActive} / ${cfg.maxPlayers} connected (recommended min ${cfg.minPlayers} — you can Start Match anytime!).`
           : `Waiting for at least 1 player to join (0 / ${cfg.maxPlayers})...`;
+    } else if (inputsLocked) {
+      lobbyStatusHintEl.textContent = "🔒 Locked during active match. Finish the game to edit.";
+    } else {
+      lobbyStatusHintEl.textContent = "Match finished. Return to Lobby to edit and start a new match.";
     }
     menuShowTimerCheckbox.checked = hostState.showTimer;
 
-    lobbyCardEl.classList.toggle("hidden", !isLobby);
+    const showLobbyCard = isLobby || lobbySetupOverlayOpen;
+    lobbyCardEl.classList.toggle("hidden", !showLobbyCard);
+    lobbyCardEl.classList.toggle("is-readonly-overlay", !isLobby && lobbySetupOverlayOpen);
+    closeLobbyCardBtn.classList.toggle("hidden", isLobby);
+    // Lock Lobby Setup button while Lobby Setup is already shown in Lobby
+    lobbySettingsBtn.disabled = isLobby && showLobbyCard;
     centerPlayWrapEl.classList.toggle("hidden", isLobby);
 
     // Left Players List (NO NEXT tags on Host!)
@@ -639,6 +687,7 @@
 
   // Event bindings
   function pushLobbyConfig() {
+    if (!hostState || hostState.phase !== "lobby") return;
     const rawOverride = cfgRoundSecOverrideEl.value.trim();
     sendWs({
       type: "HOST_UPDATE_CONFIG",
@@ -663,36 +712,62 @@
     sendWs({ type: "HOST_FINISH_MATCH" });
   });
 
-  // Lobby Settings fallback modal
-  lobbySettingsBtn.addEventListener("click", () => lobbySettingsModal.classList.remove("hidden"));
-  closeLobbySettingsBtn.addEventListener("click", () => lobbySettingsModal.classList.add("hidden"));
-  lobbySettingsModal.addEventListener("click", (e) => {
-    if (e.target === lobbySettingsModal) lobbySettingsModal.classList.add("hidden");
+  // Unified Lobby Setup overlay toggle (read-only during active match)
+  lobbySettingsBtn.addEventListener("click", () => {
+    if (!hostState || hostState.phase === "lobby") return;
+    lobbySetupOverlayOpen = !lobbySetupOverlayOpen;
+    renderHostState();
   });
-  applyLobbySettingsBtn.addEventListener("click", () => {
-    const rawOverride = modalCfgRoundSecOverrideEl.value.trim();
-    sendWs({
-      type: "HOST_UPDATE_CONFIG",
-      patch: {
-        rounds: Number(modalCfgRoundsEl.value) || 4,
-        intermissionSec: Number(modalCfgIntermissionEl.value) || 6,
-        minPlayers: Number(modalCfgMinPlayersEl.value) || 3,
-        roundSecOverride: rawOverride === "" ? null : Number(rawOverride),
-        showTimer: modalCfgShowTimerEl.checked,
-      },
-    });
-    lobbySettingsModal.classList.add("hidden");
+  closeLobbyCardBtn.addEventListener("click", () => {
+    lobbySetupOverlayOpen = false;
+    renderHostState();
   });
 
-  // Host Quit confirmation modal
+  // Host Quit confirmation modal (closes entire room & kicks all players)
   hostQuitBtn.addEventListener("click", () => hostQuitModal.classList.remove("hidden"));
   cancelHostQuitBtn.addEventListener("click", () => hostQuitModal.classList.add("hidden"));
   confirmHostQuitBtn.addEventListener("click", () => {
-    if (ws) ws.close();
-    window.location.href = "/";
+    hostClosingRoom = true;
+    if (reconnectTimer) clearTimeout(reconnectTimer);
+    clearHostSession();
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      sendWs({ type: "HOST_CLOSE_ROOM" });
+      setTimeout(() => {
+        try {
+          ws.close(1000, "Host quit");
+        } catch {
+          // ignore
+        }
+        window.location.href = "/";
+      }, 120);
+    } else {
+      window.location.href = "/";
+    }
   });
   hostQuitModal.addEventListener("click", (e) => {
     if (e.target === hostQuitModal) hostQuitModal.classList.add("hidden");
+  });
+
+  // Enlarged QR Modal (60-70% screen)
+  const openQrZoom = () => {
+    const url = joinUrl();
+    qrZoomRoomCodeEl.textContent = roomCode;
+    if (typeof window.renderQrSvg === "function") {
+      qrZoomSvgEl.innerHTML = window.renderQrSvg(url);
+    }
+    const lockNote = hostState && hostState.hasPassword ? " • 🔒 Password Protected" : "";
+    qrZoomMetaEl.textContent = `${url}${lockNote}`;
+    qrZoomModal.classList.remove("hidden");
+  };
+  const closeQrZoom = () => qrZoomModal.classList.add("hidden");
+  closeQrZoomBtn.addEventListener("click", closeQrZoom);
+  qrZoomModal.addEventListener("click", (e) => {
+    if (e.target === qrZoomModal) closeQrZoom();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !qrZoomModal.classList.contains("hidden")) {
+      closeQrZoom();
+    }
   });
 
   const toggleMenu = (force) => {
@@ -730,7 +805,7 @@
     }
   };
   copyJoinBtn.addEventListener("click", copyLink);
-  qrCopyBtn.addEventListener("click", copyLink);
+  qrCopyBtn.addEventListener("click", openQrZoom);
 
   closeResultBtn.addEventListener("click", () => {
     modalDismissedForFinished = true;
@@ -748,7 +823,8 @@
 
   // Boot
   (async function init() {
-    await ensureRoomSession();
+    const ready = await ensureRoomSession();
+    if (!ready) return;
     updateQrDisplay();
     connectWebSocket();
     requestAnimationFrame(tickFrame);

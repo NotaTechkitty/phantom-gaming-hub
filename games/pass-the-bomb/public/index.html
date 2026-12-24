@@ -3,24 +3,19 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Pass The Bomb!</title>
+  <title>Pass The Bomb</title>
+  <link rel="icon" type="image/png" href="assets/favicon-pass-the-bomb.png?v=2" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="landing.css?v=3" />
+  <link rel="stylesheet" href="landing.css?v=6" />
 </head>
 <body>
   <header class="top-bar">
     <div class="top-bar-left">
       <a href="/" class="top-bar-brand">
-        <svg width="36" height="36" viewBox="0 0 64 64" aria-hidden="true">
-          <path d="M40 16 C44 10, 50 10, 54 14" stroke="#9e6d40" stroke-width="4" fill="none" stroke-linecap="round"/>
-          <circle cx="54" cy="14" r="5" fill="#ffd13b"/>
-          <circle cx="54" cy="14" r="2.5" fill="#ff5a2a"/>
-          <rect x="33" y="14" width="10" height="8" rx="2" transform="rotate(28 38 18)" fill="#5a6069"/>
-          <circle cx="28" cy="36" r="20" fill="#2c323b" stroke="#181c22" stroke-width="3"/>
-        </svg>
-        <span class="brand-text">PASS THE BOMB!</span>
+        <img src="assets/logo-pass-the-bomb.webp?v=2" alt="Pass The Bomb logo" class="brand-logo-img" width="44" height="44" decoding="async" />
+        <img src="assets/title-pass-the-bomb.webp?v=2" alt="Pass The Bomb" class="brand-title-img" width="118" height="48" decoding="async" />
       </a>
     </div>
     <div class="top-bar-right">
@@ -32,14 +27,18 @@
     <div class="landing-shell">
       <div class="landing-card">
         <div class="landing-brand">
-          <svg width="56" height="56" viewBox="0 0 64 64" aria-hidden="true">
-            <path d="M40 16 C44 10, 50 10, 54 14" stroke="#9e6d40" stroke-width="4" fill="none" stroke-linecap="round"/>
-            <circle cx="54" cy="14" r="5" fill="#ffd13b"/>
-            <circle cx="54" cy="14" r="2.5" fill="#ff5a2a"/>
-            <rect x="33" y="14" width="10" height="8" rx="2" transform="rotate(28 38 18)" fill="#5a6069"/>
-            <circle cx="28" cy="36" r="20" fill="#2c323b" stroke="#181c22" stroke-width="3"/>
-          </svg>
-          <h1>PASS THE BOMB!</h1>
+          <img src="assets/logo-pass-the-bomb.webp?v=2" alt="Pass The Bomb logo" class="landing-logo-img" width="96" height="96" decoding="async" />
+          <img src="assets/title-pass-the-bomb.webp?v=2" alt="Pass The Bomb" class="landing-title-img" width="330" height="135" decoding="async" />
+        </div>
+
+        <div class="setup-error hidden" id="closedNotice">Room was closed by Host.</div>
+
+        <!-- Optional Host Reconnect Banner (never auto-redirects) -->
+        <div class="host-resume-banner hidden" id="hostResumeBanner">
+          <button type="button" class="host-resume-btn" id="hostResumeBtn">
+            ↩ Return as Host: Room <strong id="hostResumeCode">------</strong>
+          </button>
+          <button type="button" class="host-resume-close" id="hostResumeCloseBtn" aria-label="Dismiss saved host room">✕</button>
         </div>
 
         <!-- 1. Main Actions -->
@@ -137,7 +136,62 @@
       if (roomParam) {
         roomCodeInput.value = roomParam;
       }
+      if (params.get("closed") === "1") {
+        const closedNotice = document.getElementById("closedNotice");
+        if (closedNotice) closedNotice.classList.remove("hidden");
+      }
       setupRoomCode.value = genCode(6);
+
+      // Check localStorage for an active Host session — show hint banner only (never auto-redirect)
+      const hostResumeBanner = document.getElementById("hostResumeBanner");
+      const hostResumeBtn = document.getElementById("hostResumeBtn");
+      const hostResumeCode = document.getElementById("hostResumeCode");
+      const hostResumeCloseBtn = document.getElementById("hostResumeCloseBtn");
+
+      function clearSavedHostSession() {
+        try {
+          localStorage.removeItem(HOST_SESSION_KEY);
+        } catch {
+          // ignore
+        }
+        if (hostResumeBanner) hostResumeBanner.classList.add("hidden");
+      }
+
+      if (hostResumeCloseBtn) {
+        hostResumeCloseBtn.addEventListener("click", clearSavedHostSession);
+      }
+
+      try {
+        const savedHost = JSON.parse(localStorage.getItem(HOST_SESSION_KEY) || "null");
+        if (savedHost && savedHost.roomCode && savedHost.hostToken) {
+          fetch(`/api/rooms/${encodeURIComponent(savedHost.roomCode)}/info`)
+            .then((r) => {
+              if (!r.ok) {
+                clearSavedHostSession();
+                return null;
+              }
+              return r.json();
+            })
+            .then((info) => {
+              if (!info || !info.exists) {
+                clearSavedHostSession();
+                return;
+              }
+              if (hostResumeCode) hostResumeCode.textContent = savedHost.roomCode;
+              if (hostResumeBanner) hostResumeBanner.classList.remove("hidden");
+              if (hostResumeBtn) {
+                hostResumeBtn.addEventListener("click", () => {
+                  window.location.href = `/host?room=${encodeURIComponent(savedHost.roomCode)}`;
+                });
+              }
+            })
+            .catch(() => {
+              // Keep banner hidden if network check fails
+            });
+        }
+      } catch {
+        clearSavedHostSession();
+      }
 
       function showView(view) {
         mainActions.classList.toggle("hidden", view !== "main");
@@ -175,7 +229,7 @@
           if (!res.ok) throw new Error("Could not create room.");
           const data = await res.json();
           try {
-            sessionStorage.setItem(
+            localStorage.setItem(
               HOST_SESSION_KEY,
               JSON.stringify({ roomCode: data.roomCode, hostToken: data.hostToken })
             );
