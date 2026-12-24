@@ -22,6 +22,7 @@ body {
   background: radial-gradient(circle at 50% 40%, #fffdf5 0%, var(--bg-cream) 72%, #f4e6cc 100%);
   color: var(--text-dark);
   min-height: 100dvh;
+  overflow-x: hidden;
   display: flex;
   flex-direction: column;
 }
@@ -29,12 +30,12 @@ body {
 .top-bar {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
   gap: 12px;
   width: 100%;
   max-width: 1920px;
   margin: 0 auto;
-  padding: 12px 28px;
+  padding: 12px 20px;
   background: linear-gradient(180deg, #fffcf4 0%, #f9eed8 100%);
   border-bottom: 2px solid #e6d5b8;
   box-shadow: 0 4px 12px rgba(120, 90, 40, 0.08);
@@ -44,7 +45,9 @@ body {
 .top-bar-brand {
   display: inline-flex;
   align-items: flex-end;
+  justify-content: center;
   gap: 8px;
+  max-width: 100%;
   text-decoration: none;
 }
 
@@ -60,22 +63,10 @@ body {
 .brand-title-img {
   height: 58px;
   width: auto;
-  max-width: 58vw;
+  max-width: calc(100vw - 88px);
   object-fit: contain;
   display: block;
   transform: none;
-}
-
-.top-bar-badge {
-  font-size: 11.5px;
-  font-weight: 800;
-  letter-spacing: 0.6px;
-  color: #8c5a1a;
-  background: #fef3c7;
-  border: 1.5px solid #f5c36c;
-  border-radius: 999px;
-  padding: 4px 12px;
-  white-space: nowrap;
 }
 
 .landing-main {
@@ -305,8 +296,8 @@ body {
     padding: 10px 14px;
   }
 
-  .top-bar-badge {
-    font-size: 10px;
-    padding: 3px 8px;
+  .brand-title-img {
+    height: 48px;
+    max-width: calc(100vw - 72px);
   }
 }

@@ -310,11 +310,12 @@
 
     if (chips.length === 0) {
       container.innerHTML = "";
-      container.classList.add("hidden");
+      container.classList.add("is-empty");
+      container.classList.remove("hidden");
       return;
     }
 
-    container.classList.remove("hidden");
+    container.classList.remove("hidden", "is-empty");
     container.innerHTML = chips
       .map((c) => `<span class="effect-chip ${c.cls}">${c.text}</span>`)
       .join("");
