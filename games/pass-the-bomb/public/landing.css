@@ -1,0 +1,206 @@
+:root {
+  --bg-cream: #fbf4e4;
+  --card-bg: #fffdf7;
+  --card-border: #eadbc0;
+  --text-dark: #1f242b;
+  --text-muted: #5a6069;
+  --shadow-soft: 0 12px 32px rgba(120, 90, 40, 0.14);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+.hidden {
+  display: none !important;
+}
+
+body {
+  font-family: "Nunito", sans-serif;
+  background: radial-gradient(circle at 50% 40%, #fffdf5 0%, var(--bg-cream) 72%, #f4e6cc 100%);
+  color: var(--text-dark);
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+.top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  max-width: 1920px;
+  margin: 0 auto;
+  padding: 12px 28px;
+  background: linear-gradient(180deg, #fffcf4 0%, #f9eed8 100%);
+  border-bottom: 2px solid #e6d5b8;
+  box-shadow: 0 4px 12px rgba(120, 90, 40, 0.08);
+  z-index: 20;
+}
+
+.top-bar-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+}
+
+.brand-text {
+  font-family: "Fredoka", sans-serif;
+  font-size: clamp(20px, 2.4vw, 28px);
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  background: linear-gradient(180deg, #ffe24a 0%, #ff9f2e 52%, #e84e36 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  -webkit-text-stroke: 1.5px #4a2314;
+  filter: drop-shadow(0 2px 0 rgba(74, 35, 20, 0.25));
+}
+
+.top-bar-badge {
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.6px;
+  color: #8c5a1a;
+  background: #fef3c7;
+  border: 1.5px solid #f5c36c;
+  border-radius: 999px;
+  padding: 4px 12px;
+  white-space: nowrap;
+}
+
+.landing-main {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.landing-shell {
+  width: 100%;
+  max-width: 440px;
+}
+
+.landing-card {
+  background: var(--card-bg);
+  border: 2px solid var(--card-border);
+  border-radius: 24px;
+  box-shadow: var(--shadow-soft);
+  padding: 36px 28px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 28px;
+  text-align: center;
+}
+
+.landing-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.landing-brand h1 {
+  font-family: "Fredoka", sans-serif;
+  font-size: clamp(30px, 7vw, 40px);
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  background: linear-gradient(180deg, #ffe24a 0%, #ff9f2e 52%, #e84e36 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  -webkit-text-stroke: 1.8px #4a2314;
+  filter: drop-shadow(0 3px 0 rgba(74, 35, 20, 0.25));
+}
+
+.landing-actions {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.landing-btn {
+  width: 100%;
+  padding: 15px 20px;
+  border-radius: 14px;
+  border: 2px solid #d5c3a3;
+  font-family: "Fredoka", sans-serif;
+  font-size: 20px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.1s ease, filter 0.15s ease;
+}
+
+.landing-btn:active {
+  transform: scale(0.98);
+}
+
+.landing-btn.primary {
+  background: linear-gradient(180deg, #ff894f 0%, #e9493d 100%);
+  color: #fff;
+  border-color: #c2392e;
+}
+
+.landing-btn.secondary {
+  background: #fff8ea;
+  color: #1f242b;
+  border-color: #d9c39b;
+}
+
+.landing-btn.ghost {
+  background: #f5efe2;
+  color: #4b5563;
+  border-color: #d5c3a3;
+}
+
+.join-room-form {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  text-align: left;
+}
+
+.field-label {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.join-room-form input {
+  width: 100%;
+  padding: 13px 14px;
+  border-radius: 12px;
+  border: 2px solid #d5c3a3;
+  background: #fff;
+  font-family: "Nunito", sans-serif;
+  font-size: 16px;
+  font-weight: 800;
+  color: #1f242b;
+  text-transform: uppercase;
+}
+
+.form-row {
+  display: grid;
+  grid-template-columns: 1fr 1.6fr;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+@media (max-width: 520px) {
+  .top-bar {
+    padding: 10px 14px;
+  }
+
+  .top-bar-badge {
+    font-size: 10px;
+    padding: 3px 8px;
+  }
+}

@@ -1,0 +1,6 @@
+# Dependencies & Cloudflare local state
+node_modules/
+.wrangler/
+
+# Local UI-only preview sandbox (do not commit)
+test-user/

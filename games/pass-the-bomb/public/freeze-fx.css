@@ -1,0 +1,228 @@
+/* Modular Screen Freeze Overlay FX (FreezeFX) */
+.freeze-fx-layer {
+  --fx-intensity: 1;
+  --fx-corner-w: clamp(78px, 21vmin, 220px);
+  --fx-edge-top-h: clamp(32px, 8.2vmin, 76px);
+  --fx-edge-bottom-h: clamp(16px, 3.8vmin, 34px);
+  --fx-edge-side-w: clamp(16px, 3.4vmin, 32px);
+
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 45;
+  overflow: hidden;
+  visibility: hidden;
+  opacity: var(--fx-intensity, 1);
+  contain: layout style paint;
+}
+
+.freeze-fx-layer.is-active {
+  visibility: visible;
+}
+
+/* Soft icy radial fog + light blue frost wash (center stays crystal clear) */
+.freeze-fx-fog {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(
+      ellipse 70% 70% at 50% 50%,
+      rgba(168, 224, 255, 0.08) 0%,
+      rgba(150, 215, 255, 0.17) 62%,
+      rgba(110, 196, 255, 0.32) 100%
+    ),
+    rgba(165, 222, 255, 0.11);
+  backdrop-filter: saturate(0.9);
+  opacity: 0;
+  will-change: opacity;
+}
+
+/* 4 Viewport-anchored corners */
+.freeze-fx-corner {
+  position: absolute;
+  width: var(--fx-corner-w);
+  height: auto;
+  pointer-events: none;
+  opacity: 0;
+  will-change: transform, opacity;
+  filter: drop-shadow(0 2px 6px rgba(56, 132, 196, 0.18));
+}
+
+.freeze-fx-corner-tl {
+  top: -2px;
+  left: -2px;
+  transform-origin: top left;
+}
+.freeze-fx-corner-tr {
+  top: -2px;
+  right: -2px;
+  transform-origin: top right;
+}
+.freeze-fx-corner-bl {
+  bottom: -2px;
+  left: -2px;
+  transform-origin: bottom left;
+}
+.freeze-fx-corner-br {
+  bottom: -2px;
+  right: -2px;
+  transform-origin: bottom right;
+}
+
+/* Tiling border strips connecting the 4 corners */
+.freeze-fx-edge {
+  position: absolute;
+  pointer-events: none;
+  opacity: 0;
+  will-change: clip-path, opacity, transform;
+}
+
+.freeze-fx-edge-top {
+  top: -2px;
+  left: calc(var(--fx-corner-w) * 0.42);
+  right: calc(var(--fx-corner-w) * 0.42);
+  height: var(--fx-edge-top-h);
+  background: url("assets/freeze/edge-top.png") repeat-x top left / auto 100%;
+}
+
+.freeze-fx-edge-bottom {
+  bottom: -2px;
+  left: calc(var(--fx-corner-w) * 0.42);
+  right: calc(var(--fx-corner-w) * 0.42);
+  height: var(--fx-edge-bottom-h);
+  background: url("assets/freeze/edge-bottom.png") repeat-x bottom left / auto 100%;
+}
+
+.freeze-fx-edge-left {
+  left: -2px;
+  top: calc(var(--fx-corner-w) * 0.48);
+  bottom: calc(var(--fx-corner-w) * 0.42);
+  width: var(--fx-edge-side-w);
+  background: url("assets/freeze/edge-side.png") repeat-y top left / 100% auto;
+}
+
+.freeze-fx-edge-right {
+  right: -2px;
+  top: calc(var(--fx-corner-w) * 0.48);
+  bottom: calc(var(--fx-corner-w) * 0.42);
+  width: var(--fx-edge-side-w);
+  background: url("assets/freeze/edge-side.png") repeat-y top left / 100% auto;
+  transform: scaleX(-1);
+}
+
+/* Edge/corner decals (cracks & fern) */
+.freeze-fx-decal {
+  position: absolute;
+  pointer-events: none;
+  opacity: 0;
+  will-change: opacity, transform;
+}
+
+.freeze-fx-decal-crack-1 {
+  top: clamp(30px, 7vmin, 72px);
+  left: clamp(6px, 2vmin, 26px);
+  width: clamp(72px, 16vmin, 160px);
+  transform: rotate(-18deg);
+}
+
+.freeze-fx-decal-crack-2 {
+  bottom: clamp(32px, 8vmin, 78px);
+  right: clamp(8px, 2.5vmin, 30px);
+  width: clamp(76px, 17vmin, 168px);
+  transform: rotate(14deg);
+}
+
+.freeze-fx-decal-fern-1 {
+  top: clamp(10px, 2.5vmin, 28px);
+  right: clamp(14px, 4vmin, 48px);
+  width: clamp(74px, 16vmin, 155px);
+  transform: scaleX(-1) rotate(-6deg);
+}
+
+.freeze-fx-decal-fern-2 {
+  bottom: clamp(8px, 2.2vmin, 22px);
+  left: clamp(12px, 3.5vmin, 42px);
+  width: clamp(72px, 15vmin, 150px);
+  transform: rotate(180deg) scaleX(-1);
+}
+
+/* Particles strictly around outer border regions (center clear) */
+.freeze-fx-mist {
+  position: absolute;
+  pointer-events: none;
+  opacity: 0;
+  will-change: opacity, transform;
+}
+
+.freeze-fx-mist-1 {
+  top: 12%;
+  left: -10px;
+  width: clamp(80px, 18vmin, 190px);
+}
+
+.freeze-fx-mist-2 {
+  bottom: 14%;
+  right: -12px;
+  width: clamp(84px, 19vmin, 200px);
+}
+
+.freeze-fx-mist-3 {
+  bottom: 24%;
+  left: -14px;
+  width: clamp(70px, 15vmin, 155px);
+  transform: scaleX(-1);
+}
+
+.freeze-fx-particle {
+  position: absolute;
+  pointer-events: none;
+  opacity: 0;
+  will-change: opacity, transform;
+}
+
+/* Idle Freeze breathing & twinkle (started via .is-idle class) */
+.freeze-fx-layer.is-idle .freeze-fx-fog {
+  animation: fxFogBreath 3.2s ease-in-out infinite;
+}
+
+.freeze-fx-layer.is-idle .freeze-fx-edges-group {
+  animation: fxIdleBreath 3.2s ease-in-out infinite;
+}
+
+.freeze-fx-layer.is-idle .freeze-fx-sparkle {
+  animation: fxSparkleTwinkle 2.4s ease-in-out infinite;
+}
+
+.freeze-fx-layer.is-idle .freeze-fx-sparkle:nth-of-type(2n) {
+  animation-delay: 0.9s;
+  animation-duration: 2.8s;
+}
+
+.freeze-fx-layer.is-idle .freeze-fx-sparkle:nth-of-type(3n) {
+  animation-delay: 1.5s;
+  animation-duration: 2.1s;
+}
+
+.freeze-fx-layer.is-idle .freeze-fx-mist {
+  animation: fxMistDrift 5.5s ease-in-out infinite alternate;
+}
+
+@keyframes fxFogBreath {
+  0%, 100% { opacity: 0.48; }
+  50% { opacity: 1; }
+}
+
+@keyframes fxIdleBreath {
+  0%, 100% { opacity: 0.9; }
+  50% { opacity: 1; }
+}
+
+@keyframes fxSparkleTwinkle {
+  0%, 100% { opacity: 0.45; transform: scale(0.86); }
+  50% { opacity: 1; transform: scale(1.08); }
+}
+
+@keyframes fxMistDrift {
+  from { transform: translateX(-6px); opacity: 0.55; }
+  to { transform: translateX(8px); opacity: 0.85; }
+}

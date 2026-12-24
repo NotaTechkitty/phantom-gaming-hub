@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Pass The Bomb! — Player</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="play.css?v=8" />
+  <link rel="stylesheet" href="freeze-fx.css?v=1" />
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-left-group">
+      <a href="/" class="top-bar-brand">
+        <svg width="30" height="30" viewBox="0 0 64 64" aria-hidden="true">
+          <path d="M40 16 C44 10, 50 10, 54 14" stroke="#9e6d40" stroke-width="4" fill="none" stroke-linecap="round"/>
+          <circle cx="54" cy="14" r="5" fill="#ffd13b"/>
+          <circle cx="54" cy="14" r="2.5" fill="#ff5a2a"/>
+          <rect x="33" y="14" width="10" height="8" rx="2" transform="rotate(28 38 18)" fill="#5a6069"/>
+          <circle cx="28" cy="36" r="20" fill="#2c323b" stroke="#181c22" stroke-width="3"/>
+        </svg>
+        <span class="brand-text">PASS THE BOMB!</span>
+      </a>
+      <span class="room-id-pill hidden" id="topRoomIdPill">ROOM: ------ · ID: #--</span>
+    </div>
+
+    <div class="top-bar-actions">
+      <button type="button" class="nav-btn helper-btn" id="helperBtn">? Helper</button>
+      <button type="button" class="nav-btn quit-nav-btn" id="quitMenuBtn">Quit to Menu</button>
+    </div>
+  </header>
+
+  <main class="play-main">
+    <div class="app-shell">
+      <!-- 1. Join Screen -->
+      <section class="screen" id="joinScreen">
+        <div class="card join-card">
+          <h1>Join Game</h1>
+          <form id="joinForm" class="join-form">
+            <label class="field">
+              <span>Room Code</span>
+              <input type="text" id="joinRoomInput" maxlength="10" placeholder="Optional in test" autocomplete="off" />
+            </label>
+            <label class="field">
+              <span>Player Name</span>
+              <input type="text" id="joinNameInput" maxlength="16" placeholder="Enter your name" autocomplete="nickname" required />
+            </label>
+            <button type="submit" class="action-btn primary" id="joinSubmitBtn">Join Room</button>
+            <a href="/" class="back-link">← Back to Menu</a>
+          </form>
+          <div class="error-msg hidden" id="joinError"></div>
+        </div>
+      </section>
+
+      <!-- 2. Lobby Waiting Screen -->
+      <section class="screen hidden" id="lobbyScreen">
+        <div class="card center-card">
+          <div class="avatar-lg" id="lobbyAvatar">?</div>
+          <h2 id="lobbyPlayerLabel">#1 PLAYER</h2>
+          <p class="sub">Waiting for host to start...</p>
+        </div>
+      </section>
+
+      <!-- 3. Active Player Screen (3-column horizontal >= 900px, collapsed < 900px) -->
+      <section class="screen hidden" id="playScreen">
+        <div class="hud-corners">
+          <details class="formula-card" id="formulaCard" open>
+            <summary class="formula-summary">
+              <span class="formula-label">How to score</span>
+            </summary>
+            <div class="formula-body">
+              <div class="current-rate-box" id="currentRateBox">
+                <span class="current-rate-text" id="currentRateText">1s = 5 pts</span>
+              </div>
+              <div class="score-calc-log-wrap">
+                <div class="score-log-title">My Score Log</div>
+                <ul class="score-calc-log" id="scoreCalcLog">
+                  <li class="empty-log">No passes scored yet</li>
+                </ul>
+              </div>
+            </div>
+          </details>
+
+          <div class="next-target-box hidden" id="nextTargetBox">
+            <span class="target-label">Next Receiver</span>
+            <span class="target-name" id="nextTargetName">—</span>
+          </div>
+        </div>
+
+        <div class="center-focus">
+          <div class="bomb-center-card">
+            <div class="player-name-row in-card">
+              <span class="player-name-banner" id="playPlayerName">#1 PLAYER</span>
+              <span class="player-score-chip" id="playScoreChip">0.0 pts</span>
+            </div>
+
+            <div class="bomb-stage-mobile stage-calm" id="mobileBombStage">
+              <canvas id="mobileBombCanvas" width="248" height="248" aria-label="Bomb"></canvas>
+              <div class="risk-warning-popup hidden" id="riskWarningPopup" aria-live="polite">⚠️ PASS NOW!</div>
+              <div class="bomb-timer-chip hidden-setting" id="mobileTimerChip">--:--</div>
+            </div>
+
+            <div class="hold-time-group hidden" id="holdTimeGroup">
+              <div class="hold-time-big hold-normal" id="mobileHoldTime">HOLD TIME: 0.0s</div>
+              <div class="hold-rate-line" id="holdRateLine">1s = 5 pts</div>
+            </div>
+          </div>
+
+          <div class="effects-strip hidden" id="mobileEffectsList"></div>
+
+          <button type="button" class="hold-btn hidden" id="holdToPassBtn" aria-label="Hold to pass the bomb">
+            <span class="hold-fill" id="holdFillBar"></span>
+            <span class="hold-btn-content">
+              <span class="hold-btn-title" id="holdBtnTitle">HOLD TO PASS</span>
+              <span class="hold-btn-sub" id="holdBtnSub">Hold to pass</span>
+            </span>
+          </button>
+
+          <div class="feedback-line hidden" id="holdFeedback"></div>
+        </div>
+      </section>
+
+      <!-- 4. Game Over / Late Join Screen (transparent artwork) -->
+      <section class="screen hidden" id="gameOverScreen">
+        <div class="gameover-art-card" id="gameOverCard">
+          <img
+            src="assets/game-over.webp"
+            alt="Game Over"
+            class="gameover-art-img"
+            width="720"
+            height="547"
+            decoding="async"
+          />
+          <div class="player-name-banner compact" id="gameOverPlayerName">—</div>
+        </div>
+      </section>
+
+      <!-- 5. Endgame Screen -->
+      <section class="screen hidden" id="endgameScreen">
+        <div class="card center-card">
+          <div class="avatar-lg trophy">🏆</div>
+          <h2 id="endWinnerName">CHAMPION</h2>
+          <p class="sub" id="endMyStats"></p>
+          <ul class="score-list" id="endRankingList"></ul>
+          <p class="sub">Waiting for host to start a new match...</p>
+        </div>
+      </section>
+
+      <div class="conn-banner hidden" id="mobileConnBanner">Reconnecting...</div>
+    </div>
+  </main>
+
+  <!-- Helper / Rulebook Modal -->
+  <div class="modal-backdrop hidden" id="helperModal" role="dialog" aria-modal="true" aria-labelledby="helperModalTitle">
+    <div class="modal-card rulebook-card">
+      <div class="modal-header">
+        <h3 id="helperModalTitle">📘 Rulebook</h3>
+        <button type="button" class="modal-x-btn" id="closeHelperBtn" aria-label="Close rulebook">✕</button>
+      </div>
+      <div class="rulebook-body">
+        <div class="rb-section">
+          <h4>🎯 Goal &amp; Rounds</h4>
+          <p>4 rounds (6s break). Survive with the highest score. If only 1 player remains alive, they win immediately.</p>
+        </div>
+        <div class="rb-section">
+          <h4>✋ Hold to Pass</h4>
+          <p>Hold the <strong>HOLD TO PASS</strong> button continuously for <strong>1.4s</strong> (<strong>1.9s–2.2s</strong> when Unstable). Releasing early cancels the bar.</p>
+        </div>
+        <div class="rb-section">
+          <h4>⭐ Scoring (0–100 Scale)</h4>
+          <ul>
+            <li><strong>100% – 60%:</strong> <code>1s = 5 pts</code> (capped at 3.0s / turn)</li>
+            <li><strong>60% – 20%:</strong> <code>1s = 12.5 pts</code> (timer shows <code>??:??</code>)</li>
+            <li><strong>&lt; 20%:</strong> <code>1s = 20 pts</code> (Unstable zone)</li>
+            <li><strong>0 pts:</strong> Frozen, Unstable recharge, or Disconnected</li>
+          </ul>
+        </div>
+        <div class="rb-section">
+          <h4>⚡ Random Effects</h4>
+          <ul>
+            <li><strong>Overhold Boom:</strong> Hidden limit 6.0s–8.5s per turn.</li>
+            <li><strong>Freeze:</strong> Locks passing &amp; gives 0 pts (3–4s), pauses overhold timer.</li>
+            <li><strong>Speed Up:</strong> 1.5× faster bomb clock (does not boost score).</li>
+            <li><strong>Random Drop:</strong> Below 50% time, bomb may drop randomly (prioritizes players who never held).</li>
+            <li><strong>Unstable:</strong> Below 20% time, longer hold &amp; may slip bar to 50%.</li>
+          </ul>
+        </div>
+        <div class="rb-section">
+          <h4>📡 Disconnect Rule</h4>
+          <p>5s grace pauses score/overhold. Auto-passes once per match only if bomb has <strong>≥ 5.0s</strong> left.</p>
+        </div>
+      </div>
+      <button type="button" class="action-btn primary rb-ok-btn" id="okHelperBtn">Got it!</button>
+    </div>
+  </div>
+
+  <!-- Quit Confirmation Modal -->
+  <div class="modal-backdrop hidden" id="quitModal" role="dialog" aria-modal="true" aria-labelledby="quitModalTitle">
+    <div class="modal-card quit-modal-card">
+      <h3 id="quitModalTitle">Quit to Menu?</h3>
+      <p class="quit-modal-text">Are you sure you want to leave the current room?</p>
+      <div class="quit-modal-actions">
+        <button type="button" class="quit-btn cancel" id="cancelQuitBtn">Cancel</button>
+        <button type="button" class="quit-btn confirm" id="confirmQuitBtn">Quit to Menu</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="freeze-fx.js?v=1" defer></script>
+  <script src="play.js?v=8" defer></script>
+</body>
+</html>

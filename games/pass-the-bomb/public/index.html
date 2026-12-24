@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pass The Bomb!</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="landing.css?v=2" />
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-left">
+      <a href="/" class="top-bar-brand">
+        <svg width="36" height="36" viewBox="0 0 64 64" aria-hidden="true">
+          <path d="M40 16 C44 10, 50 10, 54 14" stroke="#9e6d40" stroke-width="4" fill="none" stroke-linecap="round"/>
+          <circle cx="54" cy="14" r="5" fill="#ffd13b"/>
+          <circle cx="54" cy="14" r="2.5" fill="#ff5a2a"/>
+          <rect x="33" y="14" width="10" height="8" rx="2" transform="rotate(28 38 18)" fill="#5a6069"/>
+          <circle cx="28" cy="36" r="20" fill="#2c323b" stroke="#181c22" stroke-width="3"/>
+        </svg>
+        <span class="brand-text">PASS THE BOMB!</span>
+      </a>
+    </div>
+    <div class="top-bar-right">
+      <span class="top-bar-badge">MULTIPLAYER PARTY GAME</span>
+    </div>
+  </header>
+
+  <main class="landing-main">
+    <div class="landing-shell">
+      <div class="landing-card">
+        <div class="landing-brand">
+          <svg width="56" height="56" viewBox="0 0 64 64" aria-hidden="true">
+            <path d="M40 16 C44 10, 50 10, 54 14" stroke="#9e6d40" stroke-width="4" fill="none" stroke-linecap="round"/>
+            <circle cx="54" cy="14" r="5" fill="#ffd13b"/>
+            <circle cx="54" cy="14" r="2.5" fill="#ff5a2a"/>
+            <rect x="33" y="14" width="10" height="8" rx="2" transform="rotate(28 38 18)" fill="#5a6069"/>
+            <circle cx="28" cy="36" r="20" fill="#2c323b" stroke="#181c22" stroke-width="3"/>
+          </svg>
+          <h1>PASS THE BOMB!</h1>
+        </div>
+
+        <div class="landing-actions" id="mainActions">
+          <button type="button" class="landing-btn primary" id="hostGameBtn">Host Game</button>
+          <button type="button" class="landing-btn secondary" id="joinGameBtn">Join Game</button>
+        </div>
+
+        <form class="join-room-form hidden" id="joinRoomForm">
+          <label class="field-label" for="roomCodeInput">Room Code</label>
+          <input
+            type="text"
+            id="roomCodeInput"
+            maxlength="10"
+            placeholder="Enter room code (optional in test)"
+            autocomplete="off"
+          />
+          <div class="form-row">
+            <button type="button" class="landing-btn ghost" id="backBtn">Back</button>
+            <button type="submit" class="landing-btn primary" id="confirmJoinBtn">Join</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      const mainActions = document.getElementById("mainActions");
+      const joinRoomForm = document.getElementById("joinRoomForm");
+      const roomCodeInput = document.getElementById("roomCodeInput");
+      const hostGameBtn = document.getElementById("hostGameBtn");
+      const joinGameBtn = document.getElementById("joinGameBtn");
+      const backBtn = document.getElementById("backBtn");
+
+      // Preserve direct room link shortcut if already opening /?room=CODE
+      const params = new URLSearchParams(window.location.search);
+      const roomParam = (params.get("room") || "").trim().toUpperCase();
+      if (roomParam) {
+        roomCodeInput.value = roomParam;
+      }
+
+      hostGameBtn.addEventListener("click", () => {
+        window.location.href = roomParam ? `/host?room=${encodeURIComponent(roomParam)}` : "/host";
+      });
+
+      joinGameBtn.addEventListener("click", () => {
+        mainActions.classList.add("hidden");
+        joinRoomForm.classList.remove("hidden");
+        roomCodeInput.focus();
+      });
+
+      backBtn.addEventListener("click", () => {
+        joinRoomForm.classList.add("hidden");
+        mainActions.classList.remove("hidden");
+      });
+
+      // Test mode: pass room code condition without blocking
+      joinRoomForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const code = roomCodeInput.value.trim().toUpperCase();
+        window.location.href = code ? `/play?room=${encodeURIComponent(code)}` : "/play";
+      });
+    })();
+  </script>
+</body>
+</html>

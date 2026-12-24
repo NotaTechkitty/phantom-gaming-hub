@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pass The Bomb! — Host Screen</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css?v=5" />
+</head>
+<body>
+  <header class="top-bar">
+    <div class="room-info">
+      <div>ROOM CODE: <strong id="roomCode">------</strong></div>
+      <div class="sub">PLAYERS: <span id="aliveStats">0 / 0</span> ALIVE</div>
+    </div>
+
+    <div class="brand-title">
+      <svg width="46" height="46" viewBox="0 0 64 64" aria-hidden="true">
+        <path d="M40 16 C44 10, 50 10, 54 14" stroke="#9e6d40" stroke-width="4" fill="none" stroke-linecap="round"/>
+        <circle cx="54" cy="14" r="5" fill="#ffd13b"/>
+        <circle cx="54" cy="14" r="2.5" fill="#ff5a2a"/>
+        <rect x="33" y="14" width="10" height="8" rx="2" transform="rotate(28 38 18)" fill="#5a6069"/>
+        <circle cx="28" cy="36" r="20" fill="#2c323b" stroke="#181c22" stroke-width="3"/>
+      </svg>
+      <span class="brand-text">PASS THE BOMB!</span>
+    </div>
+
+    <div class="round-qr">
+      <div class="round-text">
+        <div id="roundLabel">LOBBY</div>
+        <div class="join-url" id="joinUrlText">Scan QR to Join</div>
+      </div>
+      <button type="button" class="qr-box" id="qrCopyBtn" title="Click to copy join link"></button>
+    </div>
+  </header>
+
+  <main class="stage">
+    <!-- Top-left controls: In-match shows ONLY Pause/Resume + Host Menu -->
+    <div class="controls-bar" id="controlsBar">
+      <button class="btn primary" id="pauseResumeBtn" hidden>Pause</button>
+      <button class="btn menu-btn" id="hostMenuBtn" hidden aria-expanded="false" aria-controls="hostMenuPanel">☰ Host Menu</button>
+      <button class="btn primary" id="startMatchBtn" disabled>Start Match</button>
+      <button class="btn" id="copyJoinBtn">Copy Join Link</button>
+      <button class="btn" id="openTestTabBtn" title="Open a test player tab">＋ Player Tab</button>
+      <a class="btn" href="/" style="text-decoration:none;display:inline-flex;align-items:center;">← Menu</a>
+
+      <!-- Host Menu Placeholder Panel (in-match) -->
+      <div class="host-menu-panel hidden" id="hostMenuPanel" role="dialog" aria-label="Host Menu">
+        <div class="settings-header">
+          <h4>☰ HOST MENU</h4>
+          <button class="btn settings-close-btn" id="closeHostMenuBtn" aria-label="Close menu">✕</button>
+        </div>
+
+        <label class="setting-row toggle-row" for="menuShowTimerCheckbox">
+          <span class="setting-label-group">
+            <span class="setting-title">Show Bomb Timer</span>
+            <span class="setting-hint">Only visible while ≥ 60% time remains</span>
+          </span>
+          <span class="toggle-switch">
+            <input type="checkbox" id="menuShowTimerCheckbox" checked />
+            <span class="toggle-slider"></span>
+          </span>
+        </label>
+
+        <div class="host-menu-placeholder">
+          <div class="placeholder-title">MENU PLACEHOLDER</div>
+          <p class="placeholder-hint">Extra in-match admin tools (sound, events, moderation) will be added here later.</p>
+          <button class="btn" id="menuBackLobbyBtn">Back to Lobby</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Left Players Panel -->
+    <aside class="panel-card players-panel" aria-label="Players List">
+      <div class="players-panel-header">
+        <h3>PLAYERS</h3>
+        <span class="players-count" id="playersListCount">0 / 0</span>
+      </div>
+      <ul class="players-list" id="playersLayer"></ul>
+    </aside>
+
+    <!-- Center Arena -->
+    <section class="arena" id="arena">
+      <!-- Lobby Setup Card -->
+      <div class="lobby-card" id="lobbyCard">
+        <h2>🎮 LOBBY SETUP</h2>
+        <p class="lobby-sub">Scan the QR code or share the link to join (minimum <strong id="lobbyMinPlayersLabel">3</strong> players).</p>
+
+        <div class="lobby-config-grid">
+          <label class="cfg-field">
+            <span>Rounds</span>
+            <input type="number" id="cfgRounds" min="1" max="10" value="4" />
+          </label>
+          <label class="cfg-field">
+            <span>Intermission (s)</span>
+            <input type="number" id="cfgIntermission" min="2" max="20" value="6" />
+          </label>
+          <label class="cfg-field">
+            <span>Min Players</span>
+            <input type="number" id="cfgMinPlayers" min="2" max="20" value="3" />
+          </label>
+          <label class="cfg-field">
+            <span>Round Sec Override</span>
+            <input type="number" id="cfgRoundSecOverride" min="10" max="300" placeholder="Auto" />
+          </label>
+        </div>
+
+        <label class="setting-row toggle-row lobby-toggle" for="cfgShowTimer">
+          <span class="setting-label-group">
+            <span class="setting-title">Show Bomb Timer</span>
+            <span class="setting-hint">Automatically hides as ??:?? below 60% time</span>
+          </span>
+          <span class="toggle-switch">
+            <input type="checkbox" id="cfgShowTimer" checked />
+            <span class="toggle-slider"></span>
+          </span>
+        </label>
+
+        <div class="lobby-hint" id="lobbyStatusHint">Waiting for players to connect...</div>
+      </div>
+
+      <!-- Active Match Center Display (NO NEXT UP, NO / 8.0s) -->
+      <div class="center-play-wrap hidden" id="centerPlayWrap">
+        <div class="center-holder-card" id="centerHolderCard">
+          <div class="center-holder-avatar" id="centerHolderAvatar">?</div>
+          <div class="center-holder-info">
+            <div class="center-holder-kicker">💣 CURRENT BOMB HOLDER</div>
+            <div class="center-holder-name" id="centerHolderName">—</div>
+            <div class="center-holder-time hold-normal" id="centerHolderTime">HOLD TIME: 0.0s</div>
+          </div>
+        </div>
+
+        <div class="center-skeleton bomb-stage stage-calm" id="centerSkeleton">
+          <div class="bomb-aura"></div>
+          <canvas class="bomb-canvas" id="bombCanvas" width="320" height="320" aria-label="Animated Bomb"></canvas>
+          <div class="bomb-timer-pill" id="bombTimerWrap">
+            <span class="timer" id="explosionTimer">--:--</span>
+          </div>
+        </div>
+
+        <div class="center-phase-banner hidden" id="centerPhaseBanner"></div>
+      </div>
+    </section>
+
+    <!-- Top-Right Global Effects Panel -->
+    <aside class="panel-card effects-panel">
+      <h3>ACTIVE EFFECTS &amp; MODIFIERS</h3>
+      <div id="effectsList" class="effects-list">
+        <div class="effect-empty">No active global effects</div>
+      </div>
+    </aside>
+
+    <!-- Bottom-Right Live Game Log -->
+    <aside class="panel-card log-panel">
+      <h3>LIVE GAME LOG</h3>
+      <ul class="log-list" id="logList"></ul>
+    </aside>
+  </main>
+
+  <!-- Connection Banner -->
+  <div class="conn-toast hidden" id="connToast">Reconnecting to room...</div>
+
+  <!-- Endgame Summary Modal -->
+  <div class="modal-backdrop hidden" id="resultModal" role="dialog" aria-modal="true" aria-labelledby="resultModalTitle">
+    <div class="result-modal">
+      <div class="result-modal-header">
+        <h2 id="resultModalTitle">🏆 MATCH RESULTS</h2>
+        <button class="btn settings-close-btn" id="closeResultBtn" aria-label="Close result">✕</button>
+      </div>
+
+      <div class="longest-holder-card">
+        <div class="longest-label" id="winnerLabel">👑 CHAMPION</div>
+        <div class="longest-name" id="winnerName">—</div>
+        <div class="longest-time" id="winnerMeta">Score: 0.00 pts</div>
+      </div>
+
+      <div class="endgame-stats-bar">
+        <span>Avg Group Hold: <strong id="avgGroupHoldVal">0.0s</strong></span>
+        <span>Rounds: <strong id="roundsPlayedVal">0</strong></span>
+      </div>
+
+      <div class="result-ranking-wrap">
+        <h3>SURVIVORS LEADERBOARD (SCORE → HOLD → COUNT → GRACE)</h3>
+        <ul class="result-ranking-list" id="resultRankingList"></ul>
+      </div>
+
+      <div class="result-ranking-wrap" id="eliminatedWrap">
+        <h3>ELIMINATED (OUT)</h3>
+        <ul class="result-ranking-list compact" id="eliminatedList"></ul>
+      </div>
+
+      <div class="result-ranking-wrap" id="explosionLogWrap">
+        <h3>EXPLOSION LOG</h3>
+        <ul class="explosion-log-list" id="explosionLogList"></ul>
+      </div>
+
+      <div class="result-modal-actions">
+        <button class="btn primary" id="newMatchBtn">Back to Lobby</button>
+        <button class="btn" id="dismissResultBtn">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="qr.js?v=4" defer></script>
+  <script src="host.js?v=5" defer></script>
+</body>
+</html>
