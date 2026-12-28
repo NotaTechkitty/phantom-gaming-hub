@@ -50,19 +50,54 @@
   let step = 0;
   let nextTime = 0;
 
+  const triggerBtn = document.getElementById("hub-audio-trigger");
+  const triggerIcon = document.getElementById("hub-audio-trigger-icon");
+  const dialogEl = document.getElementById("hub-audio-dialog");
+  const closeBtn = document.getElementById("hub-audio-close");
   const selectEl = document.getElementById("hub-bgm-select");
   const volEl = document.getElementById("hub-bgm-vol");
+  const volPctEl = document.getElementById("hub-bgm-vol-pct");
   const toggleBtn = document.getElementById("hub-bgm-toggle");
 
   function syncUi() {
+    const pct = Math.round(volume * 100);
+    const off = muted || volume === 0;
     if (selectEl) selectEl.value = trackId;
-    if (volEl) volEl.value = String(Math.round(volume * 100));
+    if (volEl) volEl.value = String(pct);
+    if (volPctEl) volPctEl.textContent = `${pct}%`;
+    if (triggerIcon) triggerIcon.textContent = off ? "🔇" : "🔊";
+    if (triggerBtn) triggerBtn.classList.toggle("is-muted", off);
     if (toggleBtn) {
-      const off = muted || volume === 0;
-      toggleBtn.textContent = off ? "🔇" : "🔊";
+      toggleBtn.textContent = off ? "MUTED" : "ON";
       toggleBtn.setAttribute("aria-label", off ? "Unmute BGM" : "Mute BGM");
       toggleBtn.classList.toggle("is-muted", off);
     }
+  }
+
+  function setDialogOpen(open) {
+    if (!dialogEl || !triggerBtn) return;
+    dialogEl.classList.toggle("hidden", !open);
+    triggerBtn.setAttribute("aria-expanded", String(open));
+  }
+
+  if (triggerBtn && dialogEl) {
+    triggerBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      setDialogOpen(dialogEl.classList.contains("hidden"));
+    });
+    if (closeBtn) {
+      closeBtn.addEventListener("click", () => setDialogOpen(false));
+    }
+    document.addEventListener("click", (e) => {
+      if (!dialogEl.classList.contains("hidden") && !dialogEl.contains(e.target) && !triggerBtn.contains(e.target)) {
+        setDialogOpen(false);
+      }
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !dialogEl.classList.contains("hidden")) {
+        setDialogOpen(false);
+      }
+    });
   }
 
   function ensureCtx() {

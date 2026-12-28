@@ -13,7 +13,7 @@
     <meta property="og:description" content="Private non-commercial interactive UI demo. No real money or prizes." />
     <link rel="icon" type="image/png" href="assets/favicon.png" />
     <link rel="apple-touch-icon" href="assets/logo.png" />
-    <link rel="stylesheet" href="style.css?v=6" />
+    <link rel="stylesheet" href="style.css?v=7" />
     <script>
       // Apply saved theme immediately to prevent flash & preload active LCP hero banner
       ;(function () {
@@ -43,25 +43,56 @@
           </a>
 
           <div class="header-actions">
-            <div class="hub-audio-bar" aria-label="Background Music Controls">
+            <div class="hub-audio-wrap">
               <button
-                id="hub-bgm-toggle"
-                class="hub-audio-btn"
+                id="hub-audio-trigger"
+                class="theme-toggle hub-audio-trigger"
                 type="button"
-                aria-label="Mute BGM"
-                title="Toggle Background Music"
-              >🔊</button>
-              <select id="hub-bgm-select" class="hub-audio-select" aria-label="Select Background Music"></select>
-              <input
-                id="hub-bgm-vol"
-                class="hub-audio-vol"
-                type="range"
-                min="0"
-                max="100"
-                value="45"
-                aria-label="BGM Volume"
-                title="Volume"
-              />
+                aria-label="Audio Settings"
+                aria-expanded="false"
+                aria-controls="hub-audio-dialog"
+                title="Background Music Settings"
+              >
+                <span id="hub-audio-trigger-icon" aria-hidden="true">🔊</span>
+              </button>
+
+              <div
+                id="hub-audio-dialog"
+                class="hub-audio-dialog hidden"
+                role="dialog"
+                aria-label="Background Music Settings"
+              >
+                <div class="hub-audio-dialog-head">
+                  <span>AUDIO &amp; BGM</span>
+                  <button id="hub-audio-close" class="hub-audio-close" type="button" aria-label="Close">✕</button>
+                </div>
+
+                <div class="hub-audio-row">
+                  <span class="hub-audio-label">Music</span>
+                  <button id="hub-bgm-toggle" class="hub-audio-pill-btn" type="button">ON</button>
+                </div>
+
+                <label class="hub-audio-col" for="hub-bgm-select">
+                  <span class="hub-audio-label">Track</span>
+                  <select id="hub-bgm-select" class="hub-audio-select" aria-label="Select Background Music"></select>
+                </label>
+
+                <label class="hub-audio-col" for="hub-bgm-vol">
+                  <span class="hub-audio-row-inline">
+                    <span class="hub-audio-label">Volume</span>
+                    <span id="hub-bgm-vol-pct" class="hub-audio-pct">45%</span>
+                  </span>
+                  <input
+                    id="hub-bgm-vol"
+                    class="hub-audio-vol"
+                    type="range"
+                    min="0"
+                    max="100"
+                    value="45"
+                    aria-label="BGM Volume"
+                  />
+                </label>
+              </div>
             </div>
 
             <button
@@ -167,6 +198,6 @@
 
     <script src="apps.js?v=10" defer></script>
     <script src="main.js?v=6" defer></script>
-    <script src="audio-hub.js?v=1" defer></script>
+    <script src="audio-hub.js?v=2" defer></script>
   </body>
 </html>
