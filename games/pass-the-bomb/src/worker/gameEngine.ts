@@ -1481,6 +1481,7 @@ export function buildHostView(state: RoomState, now: number): HostView {
     const ratio = getTimeRatio(bomb);
     const timerHidden = ratio < state.config.scoring.hiddenThresholdRatio;
     const riskZone = getRiskZone(bomb, state.config);
+    const ringNext = peekNextRingTarget(state, bomb.holderId);
     return {
       id: bomb.id,
       holderId: bomb.holderId,
@@ -1500,6 +1501,7 @@ export function buildHostView(state: RoomState, now: number): HostView {
       disconnectGraceAt: bomb.disconnectGraceAt,
       warnYellowSec: state.config.overhold.warnYellowSec,
       warnRedSec: state.config.overhold.warnRedSec,
+      nextTarget: ringNext ? { id: ringNext.id, name: ringNext.name } : null,
     };
   });
 

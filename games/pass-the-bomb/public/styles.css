@@ -898,6 +898,39 @@ body {
   animation: holdBlink 0.45s ease-in-out infinite alternate;
 }
 
+.center-next-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 16px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #fff3d6 0%, #ffd996 100%);
+  border: 2px solid #ea580c;
+  box-shadow: 0 5px 14px rgba(234, 88, 12, 0.16);
+  font-size: 14px;
+  font-weight: 800;
+  color: #7c2d12;
+  margin-top: -12px;
+  z-index: 6;
+}
+
+.center-next-pill .next-kicker {
+  font-size: 11.5px;
+  letter-spacing: 0.6px;
+  color: #9a3412;
+}
+
+.btn.sound-btn {
+  background: #fff9eb;
+  border-color: #dec9a3;
+}
+
+.btn.sound-btn.is-muted {
+  background: #f1f5f9;
+  color: #64748b;
+  border-color: #cbd5e1;
+}
+
 @keyframes holdBlink {
   0% { opacity: 1; transform: scale(1); }
   100% { opacity: 0.55; transform: scale(1.04); }

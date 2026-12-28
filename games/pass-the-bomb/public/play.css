@@ -120,6 +120,18 @@ body {
   box-shadow: 0 3px 8px rgba(2, 132, 199, 0.25);
 }
 
+.sound-nav-btn {
+  background: #fffdf7;
+  color: #1f242b;
+  border-color: #d5c3a3;
+  padding: 6px 10px;
+}
+
+.sound-nav-btn.is-muted {
+  background: #f1f5f9;
+  color: #64748b;
+}
+
 .quit-nav-btn {
   background: linear-gradient(180deg, #ef4444 0%, #dc2626 100%);
   border-color: #991b1b;

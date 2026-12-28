@@ -147,6 +147,69 @@ body {
   color: transparent;
 }
 
+.header-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.hub-audio-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-card);
+}
+
+.hub-audio-btn {
+  background: transparent;
+  border: none;
+  color: var(--text-primary);
+  font-size: 1rem;
+  cursor: pointer;
+  line-height: 1;
+  padding: 2px;
+}
+
+.hub-audio-btn.is-muted {
+  opacity: 0.55;
+}
+
+.hub-audio-select {
+  background: transparent;
+  color: var(--text-primary);
+  border: none;
+  font-size: 0.8rem;
+  font-weight: 700;
+  outline: none;
+  cursor: pointer;
+  max-width: 118px;
+}
+
+.hub-audio-select option {
+  background: var(--bg-card);
+  color: var(--text-primary);
+}
+
+.hub-audio-vol {
+  width: 68px;
+  accent-color: var(--accent-cyan);
+  cursor: pointer;
+}
+
+@media (max-width: 600px) {
+  .hub-audio-vol {
+    display: none;
+  }
+  .hub-audio-select {
+    max-width: 92px;
+    font-size: 0.75rem;
+  }
+}
+
 /* Theme Toggle Button */
 .theme-toggle {
   width: 40px;

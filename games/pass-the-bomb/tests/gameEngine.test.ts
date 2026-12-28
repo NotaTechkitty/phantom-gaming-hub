@@ -355,16 +355,16 @@ describe("(e) Fairness, Hold-to-Pass, Unstable Interrupt, Views & Tie-Breaker", 
     expect(new Set(order.slice(2))).toEqual(new Set([p2.id, p4.id]));
   });
 
-  it("validates Hold to Pass with 120ms network tolerance and hides Host nextTarget / <60% timer", () => {
+  it("validates Hold to Pass with 120ms network tolerance and hides Host roundOrder / <60% timer", () => {
     const t0 = 10_000;
     const state = setupPlayingRoom(4, 100, t0, () => 0.99);
     const holderId = state.bombs[0].holderId;
 
-    // Host view must NOT contain roundOrder or nextTarget
+    // Host view must NOT leak roundOrder, while showing nextTarget ring receiver
     const hostCalm = buildHostView(state, t0);
     expect(hostCalm.bombs[0].timerHidden).toBe(false);
     expect(JSON.stringify(hostCalm)).not.toContain("roundOrder");
-    expect(JSON.stringify(hostCalm)).not.toContain("nextTarget");
+    expect(hostCalm.bombs[0].nextTarget).not.toBeNull();
 
     // Holder phone view DOES contain nextTarget
     const holderView = buildPlayerView(state, holderId, t0);

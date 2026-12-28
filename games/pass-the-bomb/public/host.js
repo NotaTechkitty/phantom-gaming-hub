@@ -25,6 +25,9 @@
   const hostMenuPanel = document.getElementById("hostMenuPanel");
   const closeHostMenuBtn = document.getElementById("closeHostMenuBtn");
   const menuShowTimerCheckbox = document.getElementById("menuShowTimerCheckbox");
+  const menuBgmCheckbox = document.getElementById("menuBgmCheckbox");
+  const hostVolumeRange = document.getElementById("hostVolumeRange");
+  const hostSoundBtn = document.getElementById("hostSoundBtn");
   const menuBackLobbyBtn = document.getElementById("menuBackLobbyBtn");
 
   const startMatchBtn = document.getElementById("startMatchBtn");
@@ -62,6 +65,8 @@
   const centerHolderAvatarEl = document.getElementById("centerHolderAvatar");
   const centerHolderNameEl = document.getElementById("centerHolderName");
   const centerHolderTimeEl = document.getElementById("centerHolderTime");
+  const centerNextPillEl = document.getElementById("centerNextPill");
+  const centerNextNameEl = document.getElementById("centerNextName");
   const centerSkeletonEl = document.getElementById("centerSkeleton");
   const bombCanvas = document.getElementById("bombCanvas");
   const bombCtx = bombCanvas.getContext("2d");
@@ -118,6 +123,11 @@
   let currentSpriteFrame = 0;
   let lastAnimTime = performance.now();
   let animAccumMs = 0;
+  let lastTickSoundAt = 0;
+  let prevHostPhase = "";
+  let prevHolderId = null;
+  let prevFrozen = false;
+  let prevSpeedUp = false;
 
   function serverNowEstimate() {
     return Date.now() + serverTimeOffset;
@@ -445,7 +455,7 @@
       });
     }
 
-    // Center Holder (NO / 8.0s!)
+    // Center Holder & Next Receiver
     const bomb = hostState.bombs[0];
     if (bomb) {
       centerHolderAvatarEl.textContent = (bomb.holderName || "?").slice(0, 1);
@@ -453,6 +463,45 @@
       centerHolderNameEl.textContent = `#${bomb.holderId} ${bomb.holderName}`;
       bombTimerWrapEl.classList.toggle("hidden-setting", !hostState.showTimer);
       bombTimerWrapEl.classList.toggle("timer-mystery", bomb.timerHidden);
+      if (bomb.nextTarget) {
+        centerNextNameEl.textContent = `#${bomb.nextTarget.id} ${bomb.nextTarget.name}`;
+        centerNextPillEl.classList.remove("hidden");
+      } else {
+        centerNextPillEl.classList.add("hidden");
+      }
+    } else {
+      centerNextPillEl.classList.add("hidden");
+    }
+
+    // Audio cues & BGM state transitions
+    if (window.BombAudio) {
+      if (hostState.phase === "playing") {
+        window.BombAudio.startBgm();
+        if (bomb) {
+          if (prevHolderId !== null && prevHolderId !== bomb.holderId && prevHostPhase === "playing") {
+            window.BombAudio.playPassSuccess();
+          }
+          if (!prevFrozen && bomb.isFrozen) window.BombAudio.playFreeze();
+          if (!prevSpeedUp && bomb.isSpeedUp) window.BombAudio.playSpeedUp();
+          prevHolderId = bomb.holderId;
+          prevFrozen = Boolean(bomb.isFrozen);
+          prevSpeedUp = Boolean(bomb.isSpeedUp);
+        }
+      } else {
+        window.BombAudio.stopBgm();
+        if ((hostState.phase === "intermission" || hostState.phase === "finished") && prevHostPhase === "playing") {
+          window.BombAudio.playBoom();
+        }
+        if (hostState.phase === "finished" && prevHostPhase !== "finished") {
+          setTimeout(() => window.BombAudio && window.BombAudio.playVictory(), 550);
+        }
+        if (hostState.phase === "lobby") {
+          prevHolderId = null;
+          prevFrozen = false;
+          prevSpeedUp = false;
+        }
+      }
+      prevHostPhase = hostState.phase;
     }
 
     // Active Effects Panel
@@ -656,8 +705,21 @@
           "stage-exploding"
         );
         centerSkeletonEl.classList.add(BOMB_STAGES[stageKey].className);
+        if (window.BombAudio) window.BombAudio.setBgmStage(stageKey);
       }
       centerSkeletonEl.classList.toggle("is-paused", hostState.phase === "paused");
+
+      // Bomb tick SFX synchronized with danger stage
+      if (hostState.phase === "playing" && window.BombAudio) {
+        const tickInterval =
+          activeStageKey === "critical" ? 260 :
+          activeStageKey === "panic" ? 420 :
+          activeStageKey === "nervous" ? 650 : 950;
+        if (now - lastTickSoundAt >= tickInterval) {
+          lastTickSoundAt = now;
+          window.BombAudio.playTick(activeStageKey);
+        }
+      }
 
       const stage = BOMB_STAGES[activeStageKey];
       const shouldAnimate = hostState.phase === "playing" || hostState.phase === "intermission";
@@ -820,6 +882,37 @@
     resultModalEl.classList.add("hidden");
     sendWs({ type: "HOST_RESET_LOBBY" });
   });
+
+  // Sound controls sync
+  function syncSoundUi() {
+    if (!window.BombAudio) return;
+    const p = window.BombAudio.getPrefs();
+    hostSoundBtn.textContent = p.muted ? "🔇 Muted" : "🔊 Sound";
+    hostSoundBtn.classList.toggle("is-muted", p.muted);
+    if (menuBgmCheckbox) menuBgmCheckbox.checked = p.bgmEnabled;
+    if (hostVolumeRange) hostVolumeRange.value = String(Math.round(p.volume * 100));
+  }
+  syncSoundUi();
+  hostSoundBtn.addEventListener("click", () => {
+    if (!window.BombAudio) return;
+    const p = window.BombAudio.getPrefs();
+    window.BombAudio.setMuted(!p.muted);
+    syncSoundUi();
+  });
+  if (menuBgmCheckbox) {
+    menuBgmCheckbox.addEventListener("change", () => {
+      if (!window.BombAudio) return;
+      window.BombAudio.setBgmEnabled(menuBgmCheckbox.checked);
+      syncSoundUi();
+    });
+  }
+  if (hostVolumeRange) {
+    hostVolumeRange.addEventListener("input", () => {
+      if (!window.BombAudio) return;
+      window.BombAudio.setVolume(Number(hostVolumeRange.value) / 100);
+      syncSoundUi();
+    });
+  }
 
   // Boot
   (async function init() {

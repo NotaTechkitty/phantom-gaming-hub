@@ -159,6 +159,7 @@ export interface PublicBombHostView {
   disconnectGraceAt: number | null;
   warnYellowSec: number;
   warnRedSec: number;
+  nextTarget: { id: number; name: string } | null;
 }
 
 export interface HostView {

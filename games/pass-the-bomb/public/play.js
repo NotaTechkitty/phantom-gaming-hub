@@ -16,6 +16,7 @@
 
   // DOM refs
   const topRoomIdPillEl = document.getElementById("topRoomIdPill");
+  const playerSoundBtn = document.getElementById("playerSoundBtn");
   const helperBtn = document.getElementById("helperBtn");
   const helperModal = document.getElementById("helperModal");
   const closeHelperBtn = document.getElementById("closeHelperBtn");
@@ -71,6 +72,22 @@
   const endRankingListEl = document.getElementById("endRankingList");
 
   const mobileConnBannerEl = document.getElementById("mobileConnBanner");
+
+  function syncPlayerSoundBtn() {
+    if (!window.BombAudio || !playerSoundBtn) return;
+    const p = window.BombAudio.getPrefs();
+    playerSoundBtn.textContent = p.muted ? "🔇" : "🔊";
+    playerSoundBtn.classList.toggle("is-muted", p.muted);
+  }
+  syncPlayerSoundBtn();
+  if (playerSoundBtn) {
+    playerSoundBtn.addEventListener("click", () => {
+      if (!window.BombAudio) return;
+      const p = window.BombAudio.getPrefs();
+      window.BombAudio.setMuted(!p.muted);
+      syncPlayerSoundBtn();
+    });
+  }
 
   // Helper / Rulebook Modal
   helperBtn.addEventListener("click", () => helperModal.classList.remove("hidden"));
@@ -163,6 +180,10 @@
   let lastPlayerAlive = true;
   let gameOverDelayTimer = null;
   let delayedFinishDone = false;
+  let lastTickSoundAt = 0;
+  let prevPlayPhase = "";
+  let prevWarnBeep = false;
+  let prevWasHolding = false;
 
   // Hold to Pass local state
   let isHoldingBtn = false;
@@ -275,6 +296,7 @@
     if (!window.FreezeFX) return;
     if (shouldFreeze && !wasFrozen) {
       window.FreezeFX.freeze(800);
+      if (window.BombAudio) window.BombAudio.playFreeze();
     } else if (!shouldFreeze && wasFrozen) {
       window.FreezeFX.unfreeze(600);
     }
@@ -392,6 +414,7 @@
         if (msg.receivedBomb) {
           vibrate([70, 40, 70]);
           showFeedback("");
+          if (window.BombAudio) window.BombAudio.playReceiveBomb();
         }
         renderPlayerState();
       } else if (msg.type === "DELTA" && msg.playerState) {
@@ -399,6 +422,7 @@
         if (msg.receivedBomb) {
           vibrate([70, 40, 70]);
           showFeedback("");
+          if (window.BombAudio) window.BombAudio.playReceiveBomb();
         }
         if (msg.delta?.holdInterrupted && isHoldingBtn) {
           const info = msg.delta.holdInterrupted;
@@ -408,6 +432,7 @@
           commitSentForThisHold = false;
           vibrate([50, 30, 90]);
           showFeedback("Hold bar slipped to 50% (score locked while recharging).");
+          if (window.BombAudio) window.BombAudio.playUnstableSlip();
         }
         renderPlayerState();
       } else if (msg.type === "PASS_REJECTED") {
@@ -478,6 +503,10 @@
     }
 
     if (playerState.phase === "lobby") {
+      if (window.BombAudio) window.BombAudio.stopBgm();
+      prevPlayPhase = "lobby";
+      prevWasHolding = false;
+      prevWarnBeep = false;
       if (gameOverDelayTimer) {
         clearTimeout(gameOverDelayTimer);
         gameOverDelayTimer = null;
@@ -551,9 +580,11 @@
 
     // Game Over artwork screen when eliminated or late-join
     if (!me || me.role === "spectator" || !me.alive) {
-      if (me && !me.alive) {
+      if (me && !me.alive && lastPlayerAlive) {
         lastPlayerAlive = false;
+        if (window.BombAudio) window.BombAudio.playBoom();
       }
+      if (window.BombAudio) window.BombAudio.stopBgm();
       syncFreezeOverlay(false);
       showOnly(gameOverScreenEl);
       cancelLocalHold(false);
@@ -577,6 +608,19 @@
     mobileTimerChipEl.classList.toggle("timer-mystery", bomb.timerHidden);
     renderEffectsChips(mobileEffectsListEl, bomb, playerState.isHolding, playerState.phase);
     renderRateAndLogs(bomb, playerState.scoreLogs);
+
+    if (window.BombAudio) {
+      if (playerState.phase === "playing") {
+        window.BombAudio.startBgm();
+      } else {
+        window.BombAudio.stopBgm();
+      }
+      if (prevWasHolding && !playerState.isHolding && playerState.phase === "playing" && me.alive) {
+        window.BombAudio.playPassSuccess();
+      }
+      prevWasHolding = Boolean(playerState.isHolding);
+      prevPlayPhase = playerState.phase;
+    }
 
     if (playerState.isHolding) {
       mobileBombStageEl.classList.remove("is-static");
@@ -639,7 +683,20 @@
         mobileTimerChipEl.textContent = fmtMMSS(Math.max(0, bomb.remainingSec - elapsedSec * drainRate));
       }
 
-      if (playerState.isHolding) {
+      if (window.BombAudio) {
+      if (playerState.phase === "playing") {
+        window.BombAudio.startBgm();
+      } else {
+        window.BombAudio.stopBgm();
+      }
+      if (prevWasHolding && !playerState.isHolding && playerState.phase === "playing" && me.alive) {
+        window.BombAudio.playPassSuccess();
+      }
+      prevWasHolding = Boolean(playerState.isHolding);
+      prevPlayPhase = playerState.phase;
+    }
+
+    if (playerState.isHolding) {
         const estHold =
           playerState.phase === "playing" && !bomb.isFrozen && !bomb.isDisconnectGrace
             ? bomb.effectiveHoldSec + elapsedSec
@@ -692,6 +749,23 @@
             "stage-exploding"
           );
           mobileBombStageEl.classList.add(BOMB_STAGES[stageKey].className);
+          if (window.BombAudio) window.BombAudio.setBgmStage(stageKey);
+        }
+
+        if (playerState.phase === "playing" && window.BombAudio) {
+          const tickInterval =
+            activeStageKey === "critical" ? 260 :
+            activeStageKey === "panic" ? 420 :
+            activeStageKey === "nervous" ? 650 : 950;
+          if (now - lastTickSoundAt >= tickInterval) {
+            lastTickSoundAt = now;
+            window.BombAudio.playTick(activeStageKey);
+          }
+          const isWarnNow = estHold >= bomb.warnRedSec;
+          if (isWarnNow && !prevWarnBeep) window.BombAudio.playWarnBeep();
+          prevWarnBeep = isWarnNow;
+        } else {
+          prevWarnBeep = false;
         }
         mobileBombStageEl.classList.toggle("is-paused", playerState.phase === "paused");
 
@@ -743,6 +817,7 @@
     localHoldStartMs = performance.now();
     holdToPassBtn.classList.add("is-holding");
     showFeedback("");
+    if (window.BombAudio) window.BombAudio.playHoldStart();
     sendWs({ type: "PASS_HOLD_START" });
   });
 
@@ -752,6 +827,7 @@
       return;
     }
     if (!commitSentForThisHold) {
+      if (window.BombAudio) window.BombAudio.playHoldCancel();
       cancelLocalHold(true);
     } else {
       isHoldingBtn = false;

@@ -42,9 +42,31 @@
             <span class="brand-name">PHANTOM ARCADE</span>
           </a>
 
-          <button
-            id="theme-toggle"
-            class="theme-toggle"
+          <div class="header-actions">
+            <div class="hub-audio-bar" aria-label="Background Music Controls">
+              <button
+                id="hub-bgm-toggle"
+                class="hub-audio-btn"
+                type="button"
+                aria-label="Mute BGM"
+                title="Toggle Background Music"
+              >🔊</button>
+              <select id="hub-bgm-select" class="hub-audio-select" aria-label="Select Background Music"></select>
+              <input
+                id="hub-bgm-vol"
+                class="hub-audio-vol"
+                type="range"
+                min="0"
+                max="100"
+                value="45"
+                aria-label="BGM Volume"
+                title="Volume"
+              />
+            </div>
+
+            <button
+              id="theme-toggle"
+              class="theme-toggle"
             type="button"
             aria-label="Toggle Light / Dark theme"
             title="Toggle Light / Dark theme"
@@ -77,6 +99,7 @@
               <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
             </svg>
           </button>
+          </div>
         </div>
       </header>
 
@@ -144,5 +167,6 @@
 
     <script src="apps.js?v=10" defer></script>
     <script src="main.js?v=6" defer></script>
+    <script src="audio-hub.js?v=1" defer></script>
   </body>
 </html>

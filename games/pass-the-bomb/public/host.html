@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=10" />
+  <link rel="stylesheet" href="styles.css?v=11" />
   <script src="access-gate.js?v=1"></script>
 </head>
 <body>
@@ -45,6 +45,7 @@
       <button class="btn primary" id="startMatchBtn" disabled>Start Match</button>
       <button class="btn" id="lobbySettingsBtn" disabled>⚙ Lobby Setup</button>
       <button class="btn" id="copyJoinBtn">Copy Join Link</button>
+      <button class="btn sound-btn" id="hostSoundBtn" title="Toggle Sound">🔊 Sound</button>
       <button class="btn quit-nav-btn" id="hostQuitBtn">Quit</button>
 
       <!-- Host Menu Placeholder Panel (in-match) -->
@@ -64,6 +65,25 @@
             <span class="toggle-slider"></span>
           </span>
         </label>
+
+        <label class="setting-row toggle-row" for="menuBgmCheckbox">
+          <span class="setting-label-group">
+            <span class="setting-title">Background Music (BGM)</span>
+            <span class="setting-hint">Playful party groove during match</span>
+          </span>
+          <span class="toggle-switch">
+            <input type="checkbox" id="menuBgmCheckbox" checked />
+            <span class="toggle-slider"></span>
+          </span>
+        </label>
+
+        <div class="setting-row">
+          <span class="setting-label-group">
+            <span class="setting-title">Master Volume</span>
+            <span class="setting-hint">Adjust BGM &amp; bomb sound effects</span>
+          </span>
+          <input type="range" id="hostVolumeRange" min="0" max="100" value="65" style="width:105px;accent-color:#ff6b35;" />
+        </div>
 
         <div class="host-menu-placeholder">
           <div class="placeholder-title">MENU PLACEHOLDER</div>
@@ -125,7 +145,7 @@
         <div class="lobby-hint" id="lobbyStatusHint">Waiting for players to connect...</div>
       </div>
 
-      <!-- Active Match Center Display (NO NEXT UP, NO / 8.0s) -->
+      <!-- Active Match Center Display -->
       <div class="center-play-wrap hidden" id="centerPlayWrap">
         <div class="center-holder-card" id="centerHolderCard">
           <div class="center-holder-avatar" id="centerHolderAvatar">?</div>
@@ -134,6 +154,11 @@
             <div class="center-holder-name" id="centerHolderName">—</div>
             <div class="center-holder-time hold-normal" id="centerHolderTime">HOLD TIME: 0.0s</div>
           </div>
+        </div>
+
+        <div class="center-next-pill hidden" id="centerNextPill">
+          <span class="next-kicker">NEXT RECEIVER:</span>
+          <strong id="centerNextName">—</strong>
         </div>
 
         <div class="center-skeleton bomb-stage stage-calm" id="centerSkeleton">
@@ -235,6 +260,7 @@
   </div>
 
   <script src="qr.js?v=4" defer></script>
-  <script src="host.js?v=8" defer></script>
+  <script src="sound-fx.js?v=1" defer></script>
+  <script src="host.js?v=9" defer></script>
 </body>
 </html>
