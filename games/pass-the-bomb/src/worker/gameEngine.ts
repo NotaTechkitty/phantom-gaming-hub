@@ -948,7 +948,6 @@ function handleBombExplosion(
   banner: string;
 } {
   const prevRemaining = bomb.remainingSec;
-  const prevRatio = getTimeRatio(bomb);
   const victim = state.players.find((p) => p.id === bomb.holderId);
 
   if (victim) {
@@ -977,18 +976,11 @@ function handleBombExplosion(
     return { roundEnded: true, gameOver: true, subPhaseStarted: false, banner };
   }
 
-  // Overhold sub-phase patch: max 1 sub-phase per round if exploded at timeRatio > 0.50
-  if (
-    reason === "overhold" &&
-    prevRatio > state.config.overhold.subPhaseThresholdRatio &&
-    state.subPhasesUsedThisRound < state.config.overhold.maxSubPhasesPerRound
-  ) {
+  // Overhold explosions never end the round early: continue current round with remaining timer
+  // until the round timer hits 00:00 (or <= 1 survivor remains)
+  if (reason === "overhold" && prevRemaining > EPS) {
     state.subPhasesUsedThisRound += 1;
-    // Never reset bombRemaining higher than before the explosion
-    bomb.remainingSec = Math.min(
-      prevRemaining,
-      Math.max(state.config.overhold.subPhaseMinRemainingSec, prevRemaining)
-    );
+    bomb.remainingSec = prevRemaining;
     bomb.speedUpUntil = null;
     bomb.freezeUntil = null;
     bomb.holdStartAt = null;

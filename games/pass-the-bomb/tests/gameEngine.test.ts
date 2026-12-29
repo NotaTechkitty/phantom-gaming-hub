@@ -199,26 +199,35 @@ describe("(b) secretOverholdSec, Freeze Pause & Overhold Sub-Phase", () => {
     expect(holder.alive).toBe(true);
   });
 
-  it("allows at most 1 sub-phase per round on overhold explosion at timeRatio > 0.50", () => {
+  it("keeps the same round running across unlimited overhold explosions until round timer hits 0", () => {
     const t0 = 10_000;
     const state = setupPlayingRoom(5, 100, t0, () => 0.5);
     const bomb = state.bombs[0];
-    bomb.remainingSec = 70.0; // ratio = 0.70 > 0.50
+    bomb.remainingSec = 70.0;
     bomb.secretOverholdSec = 6.0;
     bomb.effectiveHoldSec = 0;
 
-    // First overhold boom at 6.0s -> remaining ~64.0s (>50%) -> sub-phase 1
+    // 1st overhold boom -> stays in Round 1, remaining ~64.0s
     advanceRoomTo(state, t0 + 6000, () => 0.5);
     expect(state.phase).toBe("playing");
     expect(state.currentRound).toBe(1);
     expect(state.subPhasesUsedThisRound).toBe(1);
     expect(bomb.roundTotalSec).toBe(100);
-    expect(bomb.remainingSec).toBeLessThanOrEqual(64.0 + 1e-6);
+    expect(bomb.remainingSec).toBeCloseTo(64.0, 5);
 
-    // Second overhold boom in same round -> ends round (intermission)
+    // 2nd overhold boom even below 50% -> STILL stays in Round 1!
+    bomb.remainingSec = 30.0;
     bomb.secretOverholdSec = 6.0;
     bomb.effectiveHoldSec = 0;
     advanceRoomTo(state, t0 + 12_000, () => 0.5);
+    expect(state.phase).toBe("playing");
+    expect(state.currentRound).toBe(1);
+    expect(state.subPhasesUsedThisRound).toBe(2);
+    expect(bomb.remainingSec).toBeCloseTo(24.0, 5);
+
+    // Timer finally reaches 00:00 -> ends Round 1 (intermission -> Round 2)
+    bomb.secretOverholdSec = 999;
+    advanceRoomTo(state, t0 + 36_000, () => 0.5);
     expect(state.phase).toBe("intermission");
     expect(state.currentRound).toBe(2);
   });
