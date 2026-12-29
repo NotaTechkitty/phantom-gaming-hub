@@ -74,7 +74,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 20px;
+  padding: clamp(12px, 2dvh, 20px);
 }
 
 .landing-shell {
@@ -87,11 +87,11 @@ body {
   border: 2px solid var(--card-border);
   border-radius: 24px;
   box-shadow: var(--shadow-soft);
-  padding: 36px 28px;
+  padding: clamp(20px, 3.2dvh, 36px) clamp(18px, 3vw, 28px);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 28px;
+  gap: clamp(14px, 2.4dvh, 26px);
   text-align: center;
 }
 
@@ -103,14 +103,15 @@ body {
 }
 
 .landing-logo-img {
-  height: 84px;
+  height: clamp(58px, 9.5dvh, 84px);
   width: auto;
   object-fit: contain;
   display: block;
 }
 
 .landing-title-img {
-  width: min(360px, 95%);
+  width: min(340px, 88%);
+  max-height: 12dvh;
   height: auto;
   object-fit: contain;
   display: block;

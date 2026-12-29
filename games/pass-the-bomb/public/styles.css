@@ -21,7 +21,7 @@ body {
   font-family: "Nunito", sans-serif;
   background: radial-gradient(circle at 50% 45%, #fffdf5 0%, var(--bg-cream) 72%, #f4e6cc 100%);
   color: var(--text-dark);
-  min-height: 100vh;
+  min-height: 100dvh;
   overflow-x: hidden;
   display: flex;
   flex-direction: column;
@@ -34,7 +34,7 @@ body {
   width: 100%;
   max-width: 1920px;
   margin: 0 auto;
-  padding: 12px 28px;
+  padding: clamp(8px, 1.2dvh, 12px) 28px;
   background: linear-gradient(180deg, #fffcf4 0%, #f9eed8 100%);
   border-bottom: 2px solid #e6d5b8;
   box-shadow: 0 4px 12px rgba(120, 90, 40, 0.08);
@@ -70,7 +70,7 @@ body {
 }
 
 .brand-logo-img {
-  height: 54px;
+  height: clamp(40px, 6dvh, 54px);
   width: auto;
   object-fit: contain;
   flex-shrink: 0;
@@ -79,7 +79,7 @@ body {
 }
 
 .brand-title-img {
-  height: 88px;
+  height: clamp(60px, 9.5dvh, 88px);
   width: auto;
   object-fit: contain;
   display: block;
@@ -231,9 +231,9 @@ body {
   flex: 1;
   width: 100%;
   max-width: 1920px;
-  min-height: 680px;
+  min-height: 0;
   margin: 0 auto;
-  padding: 18px 24px 24px;
+  padding: clamp(10px, 1.6dvh, 18px) 24px clamp(12px, 2dvh, 24px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -435,8 +435,8 @@ body {
 
 /* Left Players Panel */
 .players-panel {
-  top: 78px;
-  bottom: 26px;
+  top: clamp(66px, 9dvh, 78px);
+  bottom: clamp(14px, 2.2dvh, 26px);
   left: 28px;
   width: 320px;
   padding: 14px 16px;
@@ -717,10 +717,13 @@ body {
 }
 
 .log-panel {
-  bottom: 26px;
+  bottom: clamp(14px, 2.2dvh, 26px);
   right: 28px;
   width: 320px;
-  padding: 16px 18px;
+  padding: 14px 18px;
+  max-height: min(240px, 32dvh);
+  display: flex;
+  flex-direction: column;
 }
 
 .log-list {
@@ -731,7 +734,7 @@ body {
   font-size: 13px;
   font-weight: 700;
   color: #2f353d;
-  max-height: 190px;
+  max-height: min(175px, 22dvh);
   overflow-y: auto;
 }
 
@@ -739,7 +742,7 @@ body {
 .arena {
   position: relative;
   width: 680px;
-  min-height: 620px;
+  min-height: 0;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
@@ -750,14 +753,16 @@ body {
 .lobby-card {
   width: 100%;
   max-width: 520px;
+  max-height: calc(100dvh - 110px);
+  overflow-y: auto;
   background: var(--card-bg);
   border: 2px solid var(--card-border);
   border-radius: 22px;
   box-shadow: var(--shadow-soft);
-  padding: 26px 28px;
+  padding: clamp(16px, 2.4dvh, 26px) 26px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: clamp(10px, 1.5dvh, 16px);
   text-align: center;
 }
 
@@ -822,15 +827,15 @@ body {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 28px;
+  gap: clamp(12px, 2.2dvh, 24px);
 }
 
 .center-holder-card {
   display: flex;
   align-items: center;
-  gap: 18px;
-  padding: 16px 26px;
-  min-width: 370px;
+  gap: clamp(12px, 1.8vw, 18px);
+  padding: clamp(10px, 1.5dvh, 16px) clamp(16px, 2vw, 26px);
+  min-width: clamp(280px, 28vw, 370px);
   background: var(--card-bg);
   border: 2px solid #f0b86e;
   border-radius: 18px;
@@ -839,13 +844,13 @@ body {
 }
 
 .center-holder-avatar {
-  width: 64px;
-  height: 64px;
+  width: clamp(44px, 6.5dvh, 64px);
+  height: clamp(44px, 6.5dvh, 64px);
   border-radius: 14px;
   background: #ff9b54;
   color: #fff;
   font-family: "Fredoka", sans-serif;
-  font-size: 32px;
+  font-size: clamp(22px, 3.2dvh, 32px);
   font-weight: 700;
   display: flex;
   align-items: center;
@@ -862,7 +867,7 @@ body {
 }
 
 .center-holder-kicker {
-  font-size: 12.5px;
+  font-size: clamp(10.5px, 1.4dvh, 12.5px);
   font-weight: 800;
   letter-spacing: 0.7px;
   color: #b45309;
@@ -871,7 +876,7 @@ body {
 
 .center-holder-name {
   font-family: "Fredoka", sans-serif;
-  font-size: 40px;
+  font-size: clamp(24px, 4.2dvh, 40px);
   font-weight: 700;
   line-height: 1.05;
   color: #ff8a1f;
@@ -879,7 +884,7 @@ body {
 }
 
 .center-holder-time {
-  font-size: 21px;
+  font-size: clamp(16px, 2.4dvh, 21px);
   font-weight: 800;
   margin-top: 2px;
   transition: color 0.15s ease;
@@ -902,15 +907,15 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 6px 16px;
+  padding: clamp(4px, 0.7dvh, 6px) 15px;
   border-radius: 999px;
   background: linear-gradient(135deg, #fff3d6 0%, #ffd996 100%);
   border: 2px solid #ea580c;
   box-shadow: 0 5px 14px rgba(234, 88, 12, 0.16);
-  font-size: 14px;
+  font-size: clamp(12.5px, 1.6dvh, 14px);
   font-weight: 800;
   color: #7c2d12;
-  margin-top: -12px;
+  margin-top: clamp(-10px, -1dvh, -4px);
   z-index: 6;
 }
 
@@ -939,9 +944,9 @@ body {
 /* Bomb Sprite Stage */
 .center-skeleton {
   position: relative;
-  width: 340px;
-  height: 340px;
-  margin-top: 4px;
+  width: clamp(210px, 36dvh, 330px);
+  height: clamp(210px, 36dvh, 330px);
+  margin-top: 2px;
   border-radius: 50%;
   display: flex;
   flex-direction: column;
@@ -952,7 +957,7 @@ body {
 
 .bomb-aura {
   position: absolute;
-  inset: 14px;
+  inset: 10px;
   border-radius: 50%;
   background: radial-gradient(circle, rgba(255, 224, 150, 0.35) 0%, rgba(255, 224, 150, 0) 70%);
   pointer-events: none;
@@ -961,8 +966,8 @@ body {
 
 .bomb-canvas {
   position: relative;
-  width: 320px;
-  height: 320px;
+  width: 100%;
+  height: 100%;
   z-index: 2;
   filter: drop-shadow(0 12px 18px rgba(74, 48, 20, 0.18));
   will-change: transform;
@@ -995,7 +1000,7 @@ body {
 
 .center-skeleton .timer {
   font-family: "Fredoka", sans-serif;
-  font-size: 32px;
+  font-size: clamp(22px, 3.4dvh, 32px);
   line-height: 1.1;
   color: #fffdf7;
   letter-spacing: 1.2px;
