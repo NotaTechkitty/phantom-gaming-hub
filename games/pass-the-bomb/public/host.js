@@ -128,6 +128,7 @@
   let prevHolderId = null;
   let prevFrozen = false;
   let prevSpeedUp = false;
+  let confettiPlayedForMatch = false;
 
   function serverNowEstimate() {
     return Date.now() + serverTimeOffset;
@@ -582,7 +583,12 @@
     if (isFinished && hostState.endgameSummary && !modalDismissedForFinished) {
       renderEndgameModal(hostState.endgameSummary);
       resultModalEl.classList.remove("hidden");
+      if (!confettiPlayedForMatch) {
+        confettiPlayedForMatch = true;
+        if (window.BombAudio) window.BombAudio.launchWinConfetti();
+      }
     } else if (!isFinished) {
+      confettiPlayedForMatch = false;
       resultModalEl.classList.add("hidden");
     }
   }

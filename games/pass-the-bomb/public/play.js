@@ -184,6 +184,7 @@
   let prevPlayPhase = "";
   let prevWarnBeep = false;
   let prevWasHolding = false;
+  let victoryCelebrated = false;
 
   // Hold to Pass local state
   let isHoldingBtn = false;
@@ -513,6 +514,7 @@
       }
       lastPlayerAlive = true;
       delayedFinishDone = false;
+      victoryCelebrated = false;
       syncFreezeOverlay(false);
       showOnly(lobbyScreenEl);
       if (me) {
@@ -552,6 +554,14 @@
       syncFreezeOverlay(false);
       showOnly(endgameScreenEl);
       cancelLocalHold(false);
+      if (!victoryCelebrated) {
+        victoryCelebrated = true;
+        if (window.BombAudio) {
+          window.BombAudio.stopBgm();
+          window.BombAudio.playVictory();
+          window.BombAudio.launchWinConfetti();
+        }
+      }
       endWinnerNameEl.textContent = sum.winner
         ? `#${sum.winner.id} ${sum.winner.name} (${sum.winner.score.toFixed(1)} pts)`
         : "Game Over";

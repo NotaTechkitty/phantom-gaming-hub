@@ -278,9 +278,94 @@
     playVictory() {
       if (prefs.muted || !ensureContext()) return;
       const t = ctx.currentTime;
-      [523.25, 659.25, 783.99, 1046.5].forEach((f, idx) => {
-        oscNote(f, t + idx * 0.10, idx === 3 ? 0.35 : 0.12, "triangle", 0.28, sfxGain);
-      });
+      const fanfare = [
+        [523.25, 0.00, 0.11],
+        [659.25, 0.10, 0.11],
+        [783.99, 0.20, 0.11],
+        [1046.5, 0.31, 0.24],
+        [987.77, 0.56, 0.10],
+        [1046.5, 0.67, 0.48],
+      ];
+      for (const [f, offset, dur] of fanfare) {
+        oscNote(f, t + offset, dur, "triangle", 0.30, sfxGain);
+      }
+      // Warm harmony chord on final note
+      oscNote(523.25, t + 0.67, 0.45, "sine", 0.16, sfxGain);
+      oscNote(659.25, t + 0.67, 0.45, "sine", 0.16, sfxGain);
+    },
+    launchWinConfetti() {
+      if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        return;
+      }
+      const prev = document.getElementById("ptbWinConfettiCanvas");
+      if (prev) prev.remove();
+
+      const canvas = document.createElement("canvas");
+      canvas.id = "ptbWinConfettiCanvas";
+      canvas.style.cssText =
+        "position:fixed;inset:0;width:100vw;height:100dvh;pointer-events:none;z-index:160;";
+      document.body.appendChild(canvas);
+
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+      const c2d = canvas.getContext("2d");
+      if (!c2d) {
+        canvas.remove();
+        return;
+      }
+      c2d.scale(dpr, dpr);
+
+      const COLORS = ["#ff6b35", "#facc15", "#22c55e", "#38bdf8", "#a855f7", "#f43f5e", "#ec4899"];
+      const count = w < 600 ? 50 : 75;
+      const particles = [];
+      for (let i = 0; i < count; i++) {
+        particles.push({
+          x: Math.random() * w,
+          y: -20 - Math.random() * (h * 0.35),
+          vx: (Math.random() - 0.5) * 3.2,
+          vy: 2.2 + Math.random() * 3.6,
+          sizeW: 6 + Math.random() * 6,
+          sizeH: 9 + Math.random() * 7,
+          rot: Math.random() * Math.PI * 2,
+          vRot: (Math.random() - 0.5) * 0.2,
+          color: COLORS[i % COLORS.length],
+        });
+      }
+
+      const startAt = performance.now();
+      const DURATION = 3200;
+
+      function frame(now) {
+        if (!canvas.isConnected) return;
+        const elapsed = now - startAt;
+        if (elapsed >= DURATION) {
+          canvas.remove();
+          return;
+        }
+        const alpha = elapsed > DURATION - 700 ? Math.max(0, (DURATION - elapsed) / 700) : 1;
+        c2d.clearRect(0, 0, w, h);
+        c2d.globalAlpha = alpha;
+
+        for (let i = 0; i < particles.length; i++) {
+          const p = particles[i];
+          p.x += p.vx + Math.sin(elapsed * 0.004 + i) * 0.6;
+          p.y += p.vy;
+          p.vy = Math.min(7.5, p.vy + 0.045);
+          p.rot += p.vRot;
+
+          c2d.save();
+          c2d.translate(p.x, p.y);
+          c2d.rotate(p.rot);
+          c2d.fillStyle = p.color;
+          c2d.fillRect(-p.sizeW * 0.5, -p.sizeH * 0.5, p.sizeW, p.sizeH);
+          c2d.restore();
+        }
+        requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
     },
   };
 })();
