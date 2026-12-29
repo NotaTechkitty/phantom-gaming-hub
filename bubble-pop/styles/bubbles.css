@@ -147,6 +147,10 @@ body.low-fx .ambient-bubbles {
 }
 
 @media (max-width: 720px) {
+  .grid-stage-wrap {
+    min-height: 260px;
+  }
+
   .bubbles-grid.compact-grid {
     gap: 2px;
     padding: 14px 4px 10px;

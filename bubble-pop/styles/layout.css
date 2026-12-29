@@ -871,8 +871,19 @@ button:disabled {
 
 /* ==================== RESPONSIVE / MOBILE ==================== */
 @media (max-width: 1080px) {
+  .app-shell {
+    height: auto;
+    max-height: none;
+    overflow: visible;
+  }
+
   .main-grid {
     grid-template-columns: 1fr;
+    grid-template-rows: auto;
+  }
+
+  .grid-stage-wrap {
+    min-height: 360px;
   }
 
   .control-bar {

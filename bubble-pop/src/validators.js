@@ -54,6 +54,53 @@ export function attachPositiveIntInput(inputEl, onBadInput) {
   });
 }
 
+export function attachPositiveIntListInput(inputEl, onBadInput) {
+  const allowed = new Set([
+    "Backspace", "Delete", "Tab", "Escape", "Enter",
+    "ArrowLeft", "ArrowRight", "Home", "End",
+    " ", ",", ";",
+  ]);
+
+  inputEl.addEventListener("keydown", (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey || allowed.has(e.key)) return;
+    if (e.key.length === 1 && !/^[\d\s,;]$/.test(e.key)) {
+      e.preventDefault();
+      if (onBadInput) onBadInput("Only positive integers and separators (space, comma) are allowed.");
+    }
+  });
+
+  inputEl.addEventListener("paste", (e) => {
+    const text = (e.clipboardData?.getData("text") ?? "").trim();
+    if (text && !/^[\d\s,;]+$/.test(text)) {
+      e.preventDefault();
+      if (onBadInput) onBadInput("Paste blocked: digits 0–9 and separators only.");
+    }
+  });
+}
+
+export function parseExcludeList(raw) {
+  const str = String(raw ?? "").trim();
+  if (!str) return { ok: true, set: new Set() };
+  const tokens = str
+    .split(/[\s,;]+/)
+    .map((t) => t.trim())
+    .filter(Boolean);
+  const bad = [];
+  const set = new Set();
+  for (const tok of tokens) {
+    const p = parsePositiveInt(tok, { label: `Exclude "${tok}"` });
+    if (!p.ok) bad.push(tok);
+    else set.add(p.value);
+  }
+  if (bad.length > 0) {
+    return {
+      ok: false,
+      reason: `Invalid excluded entries (positive integers only): ${bad.slice(0, 6).join(", ")}`,
+    };
+  }
+  return { ok: true, set };
+}
+
 export function validateCustomX(rawInput, aliveCount, targetK) {
   if (aliveCount <= 1) {
     return { ok: false, reason: "Only 1 bubble left. Cannot pop further." };
@@ -86,6 +133,7 @@ export function validateSetupPayload({
   minRaw,
   maxRaw,
   listRaw,
+  excludeRaw = "",
   targetKRaw,
   customSeedRaw,
   batchMode,
@@ -163,7 +211,25 @@ export function validateSetupPayload({
     max = Math.max(...pool);
   }
 
-  const kRes = parsePositiveInt(targetKRaw, { min: 1, max: pool.length - 1, label: "Target K" });
+  const excludeRes = parseExcludeList(excludeRaw);
+  if (!excludeRes.ok) return { ok: false, reason: excludeRes.reason };
+
+  const baseSet = new Set(pool);
+  const excludedList = pool.filter((n) => excludeRes.set.has(n));
+  const activePool = pool.filter((n) => !excludeRes.set.has(n));
+  const notInPool = [...excludeRes.set].filter((n) => !baseSet.has(n));
+
+  if (notInPool.length > 0) {
+    return {
+      ok: false,
+      reason: `Excluded number(s) not in current pool: ${notInPool.slice(0, 6).join(", ")}`,
+    };
+  }
+  if (activePool.length < 2) {
+    return { ok: false, reason: "At least 2 participating numbers must remain after exclusions." };
+  }
+
+  const kRes = parsePositiveInt(targetKRaw, { min: 1, max: activePool.length - 1, label: "Target K" });
   if (!kRes.ok) return { ok: false, reason: kRes.reason };
 
   return {
@@ -172,7 +238,8 @@ export function validateSetupPayload({
       poolMode,
       min,
       max,
-      pool,
+      pool: activePool,
+      excludedList,
       targetK: kRes.value,
       customSeed: String(customSeedRaw ?? ""),
       batchMode,

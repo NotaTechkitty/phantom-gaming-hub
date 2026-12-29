@@ -6,11 +6,13 @@ export function createInitialState({
   min = 1,
   max = 100,
   pool = null,
+  excludedList = [],
   targetK = 10,
   customSeed = "",
   prevSettings = null,
 } = {}) {
-  const finalPool = pool || Array.from({ length: max - min + 1 }, (_, i) => min + i);
+  const excludedSet = new Set(excludedList || []);
+  const finalPool = pool || Array.from({ length: max - min + 1 }, (_, i) => min + i).filter((n) => !excludedSet.has(n));
   const seed = customSeed && customSeed.trim() ? customSeed.trim() : generateHexSeed();
   const colorSeed = generateHexSeed();
   const prefersReduced =
@@ -25,6 +27,7 @@ export function createInitialState({
     min,
     max,
     pool: finalPool,
+    excludedList: [...excludedSet].sort((a, b) => a - b),
     targetK,
     seed,
     colorSeed,
@@ -66,6 +69,7 @@ export function loadState() {
     parsed.settings.fxMode = "hybrid";
     parsed.settings.lowFx = false;
     if (typeof parsed.settings.tintSprite !== "boolean") parsed.settings.tintSprite = true;
+    if (!Array.isArray(parsed.excludedList)) parsed.excludedList = [];
     return parsed;
   } catch {
     return null;
@@ -110,11 +114,13 @@ export function startNewRoundWithSurvivors(state) {
 }
 
 export function resetSession(state) {
+  const excluded = Array.isArray(state.excludedList) ? [...state.excludedList] : [];
   const nextState = createInitialState({
     poolMode: state.poolMode,
     min: state.min,
     max: state.max,
-    pool: state.poolMode === "list" ? [...state.pool] : null,
+    pool: state.poolMode === "list" || excluded.length > 0 ? [...state.pool] : null,
+    excludedList: excluded,
     targetK: state.targetK,
     prevSettings: state.settings,
   });
@@ -129,6 +135,7 @@ export function buildAuditPayload(state) {
     seed: state.seed,
     colorSeed: state.colorSeed,
     poolSize: state.pool.length,
+    excludedNonParticipants: state.excludedList || [],
     targetK: state.targetK,
     actualWinnersCount: state.aliveList.length,
     underTargetBy: Math.max(0, state.targetK - state.aliveList.length),

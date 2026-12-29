@@ -10,7 +10,7 @@ import {
   saveState,
 } from "./stateStore.js";
 import { assignBrightColors, cryptoRandomInt, generateHexSeed } from "./rngEngine.js";
-import { attachPositiveIntInput, parsePositiveInt, validateCustomX, validateSetupPayload } from "./validators.js";
+import { attachPositiveIntInput, attachPositiveIntListInput, parseExcludeList, parsePositiveInt, validateCustomX, validateSetupPayload } from "./validators.js";
 import { createAudioEngine } from "./audioEngine.js";
 import { createSpriteProcessor } from "./spriteProcessor.js";
 import { createSplashFxEngine } from "./splashFxEngine.js";
@@ -73,6 +73,10 @@ const el = {
   inpList: document.getElementById("inpList"),
   inpTargetK: document.getElementById("inpTargetK"),
   inpSeed: document.getElementById("inpSeed"),
+  inpExclude: document.getElementById("inpExclude"),
+  btnClearExclude: document.getElementById("btnClearExclude"),
+  excludeSummary: document.getElementById("excludeSummary"),
+  excludePickerGrid: document.getElementById("excludePickerGrid"),
   batchPctFields: document.getElementById("batchPctFields"),
   inpMinPct: document.getElementById("inpMinPct"),
   inpMaxPct: document.getElementById("inpMaxPct"),
@@ -500,7 +504,7 @@ function switchTab(tab) {
 
   if (tab === "bubbles" || !isMob) {
     el.panelBubbles.classList.remove("hidden-panel");
-    fxEngine.resizeFxCanvas();
+    ui.renderGrid();
   } else if (tab === "hist") {
     el.panelBubbles.classList.add("hidden-panel");
     el.sidebar.classList.add("mobile-show-hist");
@@ -510,7 +514,76 @@ function switchTab(tab) {
   }
 }
 
-// ==================== SETUP MODAL ====================
+// ==================== SETUP MODAL & EXCLUDE PICKER ====================
+function getDraftBasePool() {
+  const poolMode = document.querySelector('input[name="poolMode"]:checked')?.value || "range";
+  if (poolMode === "range") {
+    const minRes = parsePositiveInt(el.inpMin.value);
+    const maxRes = parsePositiveInt(el.inpMax.value);
+    if (!minRes.ok || !maxRes.ok || minRes.value >= maxRes.value || maxRes.value - minRes.value + 1 > 500) {
+      return [];
+    }
+    return Array.from({ length: maxRes.value - minRes.value + 1 }, (_, i) => minRes.value + i);
+  }
+  const tokens = el.inpList.value.split(/[\s,;]+/).map((t) => t.trim()).filter(Boolean);
+  const seen = new Set();
+  for (const tok of tokens) {
+    const p = parsePositiveInt(tok);
+    if (p.ok) seen.add(p.value);
+    if (seen.size > 500) break;
+  }
+  return [...seen];
+}
+
+function getExcludedDraftSet() {
+  const res = parseExcludeList(el.inpExclude.value);
+  return res.ok ? res.set : new Set();
+}
+
+function syncExcludeChipsAndSummary(gameStarted = state.history.length > 0) {
+  const basePool = getDraftBasePool();
+  const excludedSet = getExcludedDraftSet();
+  const baseSet = new Set(basePool);
+  let activeExcluded = 0;
+  for (const n of excludedSet) {
+    if (baseSet.has(n)) activeExcluded++;
+  }
+  const activeCount = Math.max(0, basePool.length - activeExcluded);
+  el.excludeSummary.textContent = `${activeExcluded} excluded • ${activeCount} active`;
+  el.excludeSummary.classList.toggle("has-excluded", activeExcluded > 0);
+
+  const chips = el.excludePickerGrid.children;
+  for (let i = 0; i < chips.length; i++) {
+    const chip = chips[i];
+    const code = Number(chip.dataset.excludeCode);
+    chip.classList.toggle("is-excluded", excludedSet.has(code));
+    chip.disabled = gameStarted;
+  }
+}
+
+function renderExcludePicker(gameStarted = state.history.length > 0) {
+  const basePool = getDraftBasePool();
+  const excludedSet = getExcludedDraftSet();
+  el.excludePickerGrid.innerHTML = "";
+  if (basePool.length === 0) {
+    el.excludePickerGrid.innerHTML = `<span style="font-size:0.76rem;font-weight:700;color:var(--ink-muted);">Enter a valid Range or List above to pick numbers.</span>`;
+    syncExcludeChipsAndSummary(gameStarted);
+    return;
+  }
+  const frag = document.createDocumentFragment();
+  for (const code of basePool) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "exclude-chip" + (excludedSet.has(code) ? " is-excluded" : "");
+    btn.dataset.excludeCode = String(code);
+    btn.textContent = String(code);
+    btn.disabled = gameStarted;
+    frag.appendChild(btn);
+  }
+  el.excludePickerGrid.appendChild(frag);
+  syncExcludeChipsAndSummary(gameStarted);
+}
+
 function openSetupModal() {
   const gameStarted = state.history.length > 0;
   el.setupError.classList.remove("show");
@@ -521,15 +594,25 @@ function openSetupModal() {
   el.rangeFields.classList.toggle("hidden-panel", state.poolMode !== "range");
   el.listFields.classList.toggle("hidden-panel", state.poolMode !== "list");
 
+  const fullListForEdit = state.poolMode === "list"
+    ? [...state.pool, ...(state.excludedList || [])].sort((a, b) => a - b)
+    : [];
+
   el.inpMin.value = String(state.min);
   el.inpMax.value = String(state.max);
-  el.inpList.value = state.poolMode === "list" ? state.pool.join(", ") : "";
+  el.inpList.value = state.poolMode === "list" ? fullListForEdit.join(", ") : "";
   el.inpTargetK.value = String(state.targetK);
   el.inpSeed.value = "";
+  el.inpExclude.value = Array.isArray(state.excludedList) && state.excludedList.length > 0
+    ? state.excludedList.join(", ")
+    : "";
 
-  [el.inpMin, el.inpMax, el.inpList, el.inpTargetK, el.inpSeed].forEach((i) => (i.disabled = gameStarted));
+  [el.inpMin, el.inpMax, el.inpList, el.inpTargetK, el.inpSeed, el.inpExclude].forEach((i) => (i.disabled = gameStarted));
+  el.btnClearExclude.disabled = gameStarted;
   document.querySelectorAll('input[name="poolMode"]').forEach((r) => (r.disabled = gameStarted));
   document.querySelectorAll("[data-preset]").forEach((b) => (b.disabled = gameStarted));
+
+  renderExcludePicker(gameStarted);
 
   document.querySelector(`input[name="batchMode"][value="${state.settings.batchMode}"]`).checked = true;
   el.batchPctFields.classList.toggle("hidden-panel", state.settings.batchMode !== "smooth");
@@ -557,6 +640,7 @@ function applySetup() {
     minRaw: el.inpMin.value,
     maxRaw: el.inpMax.value,
     listRaw: el.inpList.value,
+    excludeRaw: el.inpExclude.value,
     targetKRaw: el.inpTargetK.value,
     customSeedRaw: el.inpSeed.value,
     batchMode,
@@ -581,11 +665,15 @@ function applySetup() {
       min: validated.value.min,
       max: validated.value.max,
       pool: validated.value.pool,
+      excludedList: validated.value.excludedList,
       targetK: validated.value.targetK,
       customSeed: validated.value.customSeed,
       prevSettings: newSettings,
     });
-    showToast(`New game ready! (${validated.value.pool.length} bubbles, Target K=${validated.value.targetK})`);
+    const exNote = validated.value.excludedList.length > 0
+      ? `, ${validated.value.excludedList.length} excluded`
+      : "";
+    showToast(`New game ready! (${validated.value.pool.length} bubbles${exNote}, Target K=${validated.value.targetK})`);
   } else {
     state.settings = newSettings;
     showToast("Display & rule preferences updated.");
@@ -641,6 +729,7 @@ function bindEvents() {
   ].forEach((input) => {
     attachPositiveIntInput(input, (msg) => showToast(msg, 1800));
   });
+  attachPositiveIntListInput(el.inpExclude, (msg) => showToast(msg, 1800));
 
   // Optimization #3: Single delegated click listener on #bubblesGrid
   el.bubblesGrid.addEventListener("click", (e) => {
@@ -816,7 +905,28 @@ function bindEvents() {
     r.addEventListener("change", () => {
       el.rangeFields.classList.toggle("hidden-panel", r.value !== "range" || !r.checked);
       el.listFields.classList.toggle("hidden-panel", r.value !== "list" || !r.checked);
+      renderExcludePicker();
     });
+  });
+  [el.inpMin, el.inpMax, el.inpList].forEach((inp) => {
+    inp.addEventListener("input", () => renderExcludePicker());
+  });
+  el.inpExclude.addEventListener("input", () => syncExcludeChipsAndSummary());
+  el.btnClearExclude.addEventListener("click", () => {
+    if (state.history.length > 0) return;
+    el.inpExclude.value = "";
+    syncExcludeChipsAndSummary();
+  });
+  el.excludePickerGrid.addEventListener("click", (e) => {
+    const chip = e.target.closest(".exclude-chip");
+    if (!chip || state.history.length > 0) return;
+    const code = Number(chip.dataset.excludeCode);
+    if (!Number.isFinite(code)) return;
+    const currentSet = getExcludedDraftSet();
+    if (currentSet.has(code)) currentSet.delete(code);
+    else currentSet.add(code);
+    el.inpExclude.value = [...currentSet].sort((a, b) => a - b).join(", ");
+    syncExcludeChipsAndSummary();
   });
   document.querySelectorAll('input[name="batchMode"]').forEach((r) => {
     r.addEventListener("change", () => {
@@ -832,6 +942,7 @@ function bindEvents() {
       el.inpMin.value = mn;
       el.inpMax.value = mx;
       el.inpTargetK.value = k;
+      renderExcludePicker();
     });
   });
   el.btnApplySetup.addEventListener("click", applySetup);

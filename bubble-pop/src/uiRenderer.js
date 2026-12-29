@@ -8,39 +8,70 @@ export function computeGridColumns(count) {
   return Math.ceil(count / 15);
 }
 
-export function computeBubbleSizeAndGap(count, cols, stageEl, isWinners = false, viewportWidth = window.innerWidth) {
+export function computeBubbleSizeAndGap(
+  count,
+  cols,
+  stageEl,
+  isWinners = false,
+  isFullTier = false,
+  viewportWidth = window.innerWidth,
+  viewportHeight = window.innerHeight
+) {
   const isMob = viewportWidth <= 720;
   const rows = Math.max(1, Math.ceil(count / cols));
 
-  const availW = stageEl?.clientWidth || (isMob ? 330 : 880);
-  const availH = stageEl?.clientHeight || (isMob ? 380 : 460);
+  // Measure actual inner stage width; on mobile use viewport-derived height so shrinking grids don't trap availH
+  const rawW = stageEl?.clientWidth ? stageEl.clientWidth - 12 : (isMob ? Math.max(280, viewportWidth - 58) : 870);
+  const availW = Math.max(240, rawW);
+  const availH = isMob
+    ? Math.max(300, viewportHeight - 360)
+    : (stageEl?.clientHeight ? stageEl.clientHeight - 12 : 450);
 
   let colGap;
   let rowGap;
   let padX;
-  let padY;
+  let padTop;
+  let padBottom;
+
+  if (isWinners && isFullTier) {
+    // Reserve space above each row so floating crowns never clip or collide with the row above
+    colGap = cols >= 10 ? (isMob ? 6 : 10) : (isMob ? 12 : 16);
+    padX = isMob ? 20 : 36;
+    padBottom = isMob ? 14 : 18;
+    const crownFactor = 0.44;
+    const maxW = (availW - padX - (cols - 1) * colGap) / cols;
+    const maxH = (availH - padBottom) / (rows + Math.max(1, rows) * crownFactor);
+    const minSize = isMob ? 17 : 20;
+    const maxSize = isMob ? 84 : 112;
+    const size = Math.max(minSize, Math.min(maxSize, Math.floor(Math.min(maxW, maxH))));
+    rowGap = Math.max(isMob ? 14 : 18, Math.ceil(size * 0.42));
+    padTop = Math.max(isMob ? 24 : 28, Math.ceil(size * 0.46));
+    return { size, colGap, rowGap, padTop, padX: padX / 2, padBottom };
+  }
 
   if (isWinners) {
-    colGap = cols >= 10 ? (isMob ? 4 : 8) : (isMob ? 10 : 14);
-    rowGap = cols >= 10 ? (isMob ? 10 : 14) : (isMob ? 16 : 22);
-    padX = isMob ? 16 : 32;
-    padY = isMob ? 32 : 48;
+    colGap = cols >= 10 ? (isMob ? 4 : 8) : (isMob ? 8 : 12);
+    rowGap = cols >= 10 ? (isMob ? 8 : 12) : (isMob ? 12 : 16);
+    padX = isMob ? 16 : 28;
+    padTop = isMob ? 18 : 22;
+    padBottom = isMob ? 14 : 18;
   } else {
     const baseGap = count > 100 ? (isMob ? 2 : 5) : count > 36 ? (isMob ? 4 : 7) : (isMob ? 6 : 10);
     colGap = baseGap;
     rowGap = baseGap;
-    padX = isMob ? 12 : 24;
-    padY = isMob ? 24 : 38;
+    padX = isMob ? 10 : 20;
+    padTop = isMob ? 14 : 18;
+    padBottom = isMob ? 12 : 14;
   }
 
   const maxW = (availW - padX - (cols - 1) * colGap) / cols;
-  const maxH = (availH - padY - (rows - 1) * rowGap) / rows;
+  const maxH = (availH - padTop - padBottom - (rows - 1) * rowGap) / rows;
   const rawSize = Math.floor(Math.min(maxW, maxH));
   const minSize = isMob ? 17 : 20;
   const maxSize = isMob ? 84 : 112;
   const size = Math.max(minSize, Math.min(maxSize, rawSize));
 
-  return { size, colGap, rowGap };
+  return { size, colGap, rowGap, padTop, padX: padX / 2, padBottom };
 }
 
 const CROWN_SVG = `<svg class="winner-crown" viewBox="0 0 36 24" aria-hidden="true">
@@ -154,21 +185,23 @@ export function createUIRenderer({ el, spriteProcessor, fxEngine, getState, getU
     const items = isFocus ? state.pool.filter((c) => aliveSet.has(c)) : state.pool;
     const cols = computeGridColumns(items.length);
     const endedAtKOrBelow = state.aliveList.length <= state.targetK;
-    const { size: bubbleSize, colGap, rowGap } = computeBubbleSizeAndGap(
+    const isFullTier = isFocus || state.aliveList.length === 1;
+    const { size: bubbleSize, colGap, rowGap, padTop, padX, padBottom } = computeBubbleSizeAndGap(
       items.length,
       cols,
       el.gridStageWrap,
-      endedAtKOrBelow
+      endedAtKOrBelow,
+      isFullTier
     );
 
     el.bubblesGrid.style.gridTemplateColumns = `repeat(${cols}, auto)`;
     el.bubblesGrid.style.gap = `${rowGap}px ${colGap}px`;
+    el.bubblesGrid.style.padding = `${padTop}px ${padX}px ${padBottom}px`;
     el.bubblesGrid.style.setProperty("--bubble-size", `${bubbleSize}px`);
     el.bubblesGrid.classList.toggle("focus-mode", isFocus);
     el.bubblesGrid.classList.toggle("compact-grid", items.length > 64);
     el.bubblesGrid.classList.toggle("has-winners", endedAtKOrBelow);
 
-    const isFullTier = isFocus || state.aliveList.length === 1;
     const nextSignature = `${state.seed}:${isFocus ? "focus" : "full"}:${items.length}`;
     const canPatchInPlace =
       !forceRebuild &&
@@ -208,6 +241,7 @@ export function createUIRenderer({ el, spriteProcessor, fxEngine, getState, getU
       el.bubblesGrid.innerHTML = "";
       el.bubblesGrid.appendChild(frag);
       renderedSignature = nextSignature;
+      if (isFocus) el.bubblesGrid.scrollTop = 0;
     }
 
     fxEngine.resizeFxCanvas();
@@ -221,7 +255,10 @@ export function createUIRenderer({ el, spriteProcessor, fxEngine, getState, getU
     const safeCut = Math.max(0, alive - state.targetK);
     const maxCut = Math.max(0, alive - 1);
 
-    el.badgePool.textContent = state.poolMode === "range" ? `${state.min}–${state.max}` : `${total} codes`;
+    const excludedCount = Array.isArray(state.excludedList) ? state.excludedList.length : 0;
+    el.badgePool.textContent = state.poolMode === "range"
+      ? (excludedCount > 0 ? `${state.min}–${state.max} (-${excludedCount})` : `${state.min}–${state.max}`)
+      : `${total} codes`;
     el.badgeTarget.textContent = `TARGET K: ${state.targetK}`;
 
     if (alive < state.targetK) {

@@ -219,6 +219,24 @@
             <input id="inpSeed" type="text" autocomplete="off" placeholder="Auto random" />
           </div>
         </div>
+
+        <div class="exclude-block" id="excludeBlock">
+          <div class="exclude-header-row">
+            <label class="exclude-label" for="inpExclude">Exclude Non-Participants (type or click below)</label>
+            <div class="exclude-actions-row">
+              <span class="exclude-summary" id="excludeSummary">0 excluded • 100 active</span>
+              <button class="btn-ghost" id="btnClearExclude" type="button" style="height:24px;padding:0 8px;font-size:0.72rem;">Clear</button>
+            </div>
+          </div>
+          <input
+            id="inpExclude"
+            class="exclude-input"
+            type="text"
+            autocomplete="off"
+            placeholder="Type numbers to exclude, e.g. 5, 12, 44..."
+          />
+          <div class="exclude-picker-grid" id="excludePickerGrid" aria-label="Select numbers to exclude from list"></div>
+        </div>
       </div>
 
       <div class="form-section">
@@ -353,6 +371,7 @@
           <div class="notebook-tag">1. ⚙ Setting Up Your Game</div>
           <ul>
             <li><strong>Pool Mode:</strong> Choose <em>Range (Min–Max)</em> up to <strong>200 bubbles</strong> (presets: <code>1–100</code>, <code>1–150</code>, <code>1–200</code>) or paste a <em>Custom List</em> of positive integers.</li>
+            <li><strong>Exclude Non-Participants:</strong> Type absent numbers (e.g. <code>5, 12</code>) or click numbers directly in the Setting picker list to exclude them before Round 1.</li>
             <li><strong>Target K Winners:</strong> Set how many surviving bubbles win (<code>1 .. N−1</code>).</li>
             <li><strong>Custom Seed:</strong> Optional hex/text seed for reproducible <em>Fisher–Yates</em> shuffles (auto-generated if blank).</li>
             <li><strong>Batch Drop Range:</strong> Use <em>Smooth (% of Safe Cut)</em> (e.g. 20%–50%) or <em>Full Random</em> (<code>1 .. Safe Cut</code>).</li>
