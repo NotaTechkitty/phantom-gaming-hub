@@ -66,26 +66,18 @@ button:disabled {
   flex-wrap: wrap;
 }
 
-.brand-orb {
-  width: 34px;
-  height: 34px;
+.brand-logo-img {
+  width: 38px;
+  height: 38px;
   border-radius: 50%;
-  background: radial-gradient(circle at 30% 28%, #e0f2fe 0%, #38bdf8 48%, #0284c7 100%);
-  box-shadow: inset -3px -4px 8px rgba(3, 105, 161, 0.32), 0 4px 10px rgba(2, 132, 199, 0.28);
-  position: relative;
+  object-fit: contain;
   flex-shrink: 0;
+  filter: drop-shadow(0 3px 8px rgba(124, 58, 237, 0.26));
+  transition: transform 0.16s ease;
 }
 
-.brand-orb::after {
-  content: "";
-  position: absolute;
-  width: 10px;
-  height: 6px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.88);
-  top: 6px;
-  left: 7px;
-  transform: rotate(-28deg);
+.brand-logo-img:hover {
+  transform: scale(1.08);
 }
 
 .brand-title {
