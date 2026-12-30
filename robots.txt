@@ -1,2 +1,6 @@
 User-agent: *
-Disallow: /
+Allow: /
+Disallow: /games/
+Disallow: /scripts/
+
+Sitemap: https://phantoverse.com/sitemap.xml
