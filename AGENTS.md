@@ -1,15 +1,15 @@
 ---
-description: Shared vibe, visual style, color system, Hub UI conventions, and mini-game architecture for all Phantom Arcade Gaming Hub projects.
+description: Shared vibe, visual style, color system, Hub UI conventions, and mini-game architecture for all PhantoVerse Gaming Hub projects.
 ---
 
-# PHANTOM ARCADE — Shared Design & Architecture Guide
+# PHANTOVERSE — Shared Design & Architecture Guide
 
-This document defines the shared **vibe, color palette, Hub UI patterns, and mini-game design principles** for all projects inside the **Phantom Arcade** workspace (`gaming hub` and every mini-game at `/<game-id>/`).
+This document defines the shared **vibe, color palette, Hub UI patterns, and mini-game design principles** for all projects inside the **PhantoVerse** workspace (`gaming hub` and every mini-game at `/<game-id>/`).
 
 ---
 
 ## 1. Vibe & Brand Identity
-- **Brand:** `PHANTOM ARCADE` (`PHANTOM ARCADE ENGINE` / `RUNTIME RANDOM ENGINE`).
+- **Brand:** `PHANTOVERSE` (`PHANTOVERSE ENGINE` / `RUNTIME RANDOM ENGINE`).
 - **Tagline & Mood:** *"The Ultimate Gaming Hub — Gaming and Chilling."*
 - **Core Aesthetic:** **Dark Neon Cyber-Arcade** — sleek midnight-navy surfaces illuminated by electric cyan (`#00F0FF`) and plasma purple (`#A855F7`) neon accents, paired with crisp high-contrast typography and subtle glassmorphism.
 - **Experience Feel:**
